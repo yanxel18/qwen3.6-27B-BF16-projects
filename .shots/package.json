@@ -1,0 +1,12 @@
+{
+  "name": "nova-apps-shots",
+  "private": true,
+  "description": "README screenshot tooling (not part of the apps)",
+  "scripts": {
+    "shot": "node shot.js"
+  },
+  "dependencies": {
+    "pngjs": "^7.0.0",
+    "puppeteer-core": "^25.19.0"
+  }
+}

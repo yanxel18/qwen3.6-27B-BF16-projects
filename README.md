@@ -1,0 +1,342 @@
+# qwen-27B-test-apps
+
+**Six self-contained web experiences. Each one is a single HTML file — open it and it runs.**
+
+No build step. No `node_modules`. No backend. Just double-click, in modern browsers, on any OS.
+
+<img src="screenshots/nova-os-home.png" width="300" alt="Nova OS home screen">
+
+---
+
+## What's in the box
+
+| App | Genre | File | Needs internet |
+|---|---|---|---|
+| [Nova OS](#1-nova-os--pocket-operating-system) | Simulated smartphone OS with 11 built-in apps | `nova-os.html` | only for Rail Rush's 3D engine (has CDN fallback) |
+| [Rail Rush 3D](#2-rail-rush-3d--subway-rush) | 3D endless subway runner | `subway-rush.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
+| [Firewall: Circuit Defense](#3-firewall--circuit-defense) | Tower defense on 8 rotating circuits | `firewall.html` | no — fully offline |
+| [Space Impact](#4-space-impact) | Nokia-3310-style LCD space shooter | `space-impact.html` | no — fully offline |
+| [Safari Start Page](#5-safari-start-page) | Pixel-faithful browser start page | `safari-start-page.html` | no — fully offline |
+| [Voxelcraft](#6-voxelcraft--voxel-sandbox) | Minecraft-style 3D voxel sandbox | `minecraft/index.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
+
+**Also:** [`index.html`](index.html) — a single-file marketing page for this collection (open it for a visual tour of every screen).
+
+### The lineup at a glance
+
+<table>
+<tr>
+<td align="center"><img src="screenshots/nova-os-boot.png" width="150" alt="Nova OS boot screen"><br><b>Nova OS</b><br><sub>a pocket operating system</sub></td>
+<td align="center"><img src="screenshots/rail-rush-play.png" width="150" alt="Rail Rush 3D gameplay"><br><b>Rail Rush 3D</b><br><sub>outrun the express</sub></td>
+<td align="center"><img src="screenshots/firewall-play.png" width="150" alt="Firewall: Circuit Defense"><br><b>Firewall</b><br><sub>circuit defense</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="screenshots/space-impact-play.png" width="150" alt="Space Impact"><br><b>Space Impact</b><br><sub>84×48 pixel shooter</sub></td>
+<td align="center"><img src="screenshots/safari-start-page.png" width="150" alt="Safari start page"><br><b>Safari Start Page</b><br><sub>autumn, but make it CSS</sub></td>
+<td align="center"><img src="screenshots/minecraft-play.png" width="150" alt="Voxelcraft voxel sandbox"><br><b>Voxelcraft</b><br><sub>a voxel sandbox</sub></td>
+</tr>
+</table>
+
+---
+
+## How to run
+
+```
+open nova-os.html          ← best entry point: every other game lives inside it too
+open subway-rush.html
+open firewall.html
+open space-impact.html
+open safari-start-page.html
+open minecraft\index.html  ← the 3D voxel sandbox
+open index.html            ← the marketing tour of everything above
+```
+
+That's it. Any static file server (`npx serve`, `python -m http.server`, …) works too if you prefer URLs. High scores, notes, calendar events and settings persist per-browser via `localStorage`.
+
+---
+
+## The pitch page — `index.html`
+
+The collection also ships with its own marketing page: one HTML file that tours every app and every screenshot above, in a lightbox you can fly through with the keyboard. Click any screenshot, use `←` `→` to move and `Esc` to close.
+
+<img src="screenshots/pitch-hero.png" width="680" alt="Pitch page hero: headline, stats and the Nova OS device">
+
+The lineup strip — five apps, five cards, one accent color each:
+
+<img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the five apps">
+
+…then the deep dives, starting with the 3D runner:
+
+<img src="screenshots/pitch-rail.png" width="680" alt="Pitch page Rail Rush section">
+
+Seven screens of it are captured in [`screenshots/`](screenshots) as `pitch-*.png`. Like everything else here, the page is self-contained: inline CSS and JS, lazy-loaded images, `prefers-reduced-motion` respected — the only network fetch is the Poppins font (it degrades to system fonts offline).
+
+---
+
+## 1. Nova OS — pocket operating system
+
+`nova-os.html` — a full simulated smartphone: boot animation, launcher, status bar, notification shade, task switcher, three wallpapers and **eleven working apps**, all in one file of vanilla HTML/CSS/JS. On desktop it renders a phone frame that auto-scales to your window; on a small screen it goes full-bleed and uses your real device.
+
+**Boot.** The NOVA star logo, a loading bar, "tap anywhere to skip".
+
+<img src="screenshots/nova-os-boot.png" width="280" alt="Nova OS boot screen">
+
+**Home.** Live clock, date and a weather widget (tap it to open Weather), the 11-app grid, and a dock with Calculator, Weather, Clock and Notes. The status bar keeps track of time, signal, Wi-Fi and a battery that slowly drains.
+
+<img src="screenshots/nova-os-home.png" width="280" alt="Nova OS home screen">
+
+### The built-in apps
+
+**Calculator** — iOS-style layout with expression line, operator highlighting, error states and full keyboard support.
+
+<img src="screenshots/nova-os-calc.png" width="220" alt="Calculator">
+
+**Weather** — a *simulated* forecast engine: five cities (Tokyo, Osaka, London, New York, Sydney) on their real time zones, seasonal temperature curves, six sky conditions and day/dawn/dusk/night phases. No API keys, no network — the same city on the same date always gives the same weather.
+
+<img src="screenshots/nova-os-weather.png" width="220" alt="Weather">
+
+**Calendar** — month grid with slide transitions, "Today" jump, and color-coded events you add day by day (dots show on the days that have them). Events persist.
+
+<img src="screenshots/nova-os-calendar.png" width="220" alt="Calendar">
+
+**Notes** — card list, full-screen editor with title, timestamp ("edited 1 h ago") and delete. Everything saved to `localStorage`.
+
+<img src="screenshots/nova-os-notes.png" width="220" alt="Notes">
+
+**Snake** — the classic on a crisp grid, with score, best score and instant restart.
+
+<img src="screenshots/nova-os-snake.png" width="220" alt="Snake">
+
+**2048** — the full classic with tile merge animations, score and best, and one-tap new games.
+
+<img src="screenshots/nova-os-2048.png" width="220" alt="2048">
+
+**Clock** — three panes: stopwatch with laps, countdown timer with a gradient progress ring (and a "Timer's up!" toast when it fires), and world clocks.
+
+<img src="screenshots/nova-os-clock.png" width="220" alt="Clock">
+
+**Settings** — pick from three wallpapers (*Ember dusk*, *Violet nebula*, *Mint circuit*), toggle sound effects, vibration and reduce-motion, reset the whole system, and read the About box: *NOVA OS 1.0 — no network calls required, everything runs offline.*
+
+<img src="screenshots/nova-os-settings.png" width="220" alt="Settings">
+
+### The three games, inside the phone
+
+Rail Rush, Firewall and Space Impact ship as embedded apps — the same code as their standalone files, mirrored in at build time (see [Developer notes](#developer-notes)) and rendered in srcdoc iframes, so the games even adapt to the portrait device.
+
+<img src="screenshots/nova-os-subway.png" width="220" alt="Subway Rush on Nova OS"> <img src="screenshots/nova-os-firewall.png" width="220" alt="Firewall on Nova OS"> <img src="screenshots/nova-os-space.png" width="220" alt="Space Impact on Nova OS">
+
+*Subway Rush · Firewall · Space Impact — the same games, at home on the little screen. The circuit auto-rotates for portrait; the LCD scales to fit.*
+
+### System screens
+
+**Notification shade** — pull it down from the top: notifications, quick settings (Sound, Airplane, Torch, Vibro — all real: the torch dims the desk and the brightness slider actually darkens the screen) and a brightness slider.
+
+<img src="screenshots/nova-os-shade.png" width="220" alt="Notification shade">
+
+**Task switcher** — the recents button shows every open app as a card. Tap to restore, swipe up (or ✕) to kill, "Clear all" to wipe the stack.
+
+<img src="screenshots/nova-os-recents.png" width="220" alt="Task switcher">
+
+---
+
+## 2. Rail Rush 3D — Subway Rush
+
+`subway-rush.html` — a three.js endless runner. You're **Jake** (cap, sideburns, sneakers, skateboard) riding through a subway corridor: switch between three tracks, jump trains, slide under signs, and **land on train roofs to ride them**. Pigeons, cats, dogs and rabbits keep the city alive.
+
+**Menu.** Title, tagline (*"Outrun the express. Grab the coins. Own the rooftops."*), the control guide and your best score.
+
+<img src="screenshots/rail-rush-menu.png" width="680" alt="Rail Rush menu">
+
+**In a run.** The HUD tracks speed multiplier, coins, best and score. The world accelerates the longer you survive.
+
+<img src="screenshots/rail-rush-play.png" width="680" alt="Rail Rush gameplay">
+
+And in portrait, straight from a real capture session:
+
+<img src="screenshots/subway-jake-gameplay.png" width="250" alt="Jake in a run">
+
+**Paused** — `P` or `Esc`, resume any time.
+
+<img src="screenshots/rail-rush-paused.png" width="680" alt="Rail Rush paused">
+
+**Crashed.** Final score, coins, distance and top speed — plus a big ★ NEW BEST ★ when you earn one. `R` restarts instantly.
+
+<img src="screenshots/rail-rush-gameover.png" width="680" alt="Rail Rush game over">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `←` `→` | switch track |
+| `↑` / `Space` | jump — clear cars, hop onto train roofs |
+| `↓` / `S` | slide under signs · dive from the air |
+| `P` / `Esc` | pause |
+| `M` | mute |
+| `R` | restart (game over) |
+
+Touch: swipe to steer. If the CDN is unreachable you get a clear "CDN ERROR" screen instead of a silent blank page.
+
+*Curious how Jake is built? He's a fully parametric three.js rig. `node .subway-sheet.js` extracts him into a front/side/back model sheet:*
+
+<img src="screenshots/subway-jake-model-sheet.png" width="720" alt="Jake model sheet">
+
+---
+
+## 3. Firewall — Circuit Defense
+
+`firewall.html` — a canvas tower defense disguised as a computer: hostile *glitches* crawl along a circuit toward your core (20 HP), and you hold the line with four tower types across **eight hand-drawn circuits** that rotate as the waves go on:
+
+`DATA BUS · DOUBLE LOOP · SPIRAL · ZIGZAG · DOUBLE U · STAIRWAY · INNER RING · SERPENT`
+
+Every circuit also exists pre-rotated 90°, so the board always fills your screen — landscape desktop or the tall Nova OS phone alike.
+
+**Boot.** A clean title screen with the full control summary before the defense starts.
+
+<img src="screenshots/firewall-boot.png" width="680" alt="Firewall boot screen">
+
+**In defense.** You start with 140 credits. Enemies come in six flavors — fast *glitches* and *nanos*, tanky *drones*, armored *shields*, brutal *brutes* and a 750-HP *boss* — and killing them pays bounties you reinvest in the wall.
+
+<img src="screenshots/firewall-play.png" width="680" alt="Firewall gameplay">
+
+**Tower panel.** Click any tower to inspect it: damage, range, fire rate, special — and upgrade it through 4 levels or sell it for 60% back.
+
+<img src="screenshots/firewall-tower.png" width="680" alt="Firewall tower panel">
+
+**The arsenal**
+
+| Tower | Cost | Range | Damage | Special |
+|---|---|---|---|---|
+| PULSE ⚡ | 50 | 135 | 9 | rapid single-target bolts |
+| LANCE ✦ | 90 | 205 | 24 | piercing line beam |
+| CRYO ❄ | 70 | 105 | 3 | chills everything in radius by 45% |
+| MORTAR ☄ | 120 | 250 | 30 | area shells (62 px splash) |
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `1`–`4` | select tower type |
+| click grid | place (hold `Shift` to chain-build) |
+| click tower | inspect / upgrade / sell |
+| `N` | send the next wave early for bonus credits |
+| `Space` | pause · `F` 2× speed · `M` sound |
+| `Esc` / right-click | cancel placement |
+
+Let the core drop to zero and you get **CORE BREACHED** — but the circuits keep rotating, so every run feels different.
+
+---
+
+## 4. Space Impact
+
+`space-impact.html` — a top-down space shooter rendered on a faithful **Nokia-3310-style LCD**: a 48×84-pixel green monochrome buffer, hand-authored pixel sprites with dithered half-tones, and a crisp integer-scale upscaler that fills whatever screen it runs in — browser window or Nova OS stage. It even opens with a "NOVA GAMES" boot splash, as if the phone were powering on.
+
+**Boot.**
+
+<img src="screenshots/space-impact-boot.png" width="560" alt="Space Impact boot">
+
+**Title.** Hi-score (persisted), version tag, blinking TAP TO START.
+
+<img src="screenshots/space-impact-title.png" width="560" alt="Space Impact title">
+
+**In flight.** Three hearts, five-digit score, level gem. Shoot saucers (10 pts), fighters (25) and heavies (50), dodge rocks, grab power-up crates — weapon upgrades, shields, triple shot — and level up every ten kills. Particles, screen shake, a scrolling starfield and tiny WebAudio blips, all inside the 84-pixel budget.
+
+<img src="screenshots/space-impact-play.png" width="560" alt="Space Impact gameplay">
+
+**Paused** — `P` or `Esc`. Game over shows your score, a blinking **NEW RECORD!** when you deserve it, and TAP TO RETRY.
+
+<img src="screenshots/space-impact-paused.png" width="560" alt="Space Impact paused">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| Arrows / `WASD` | fly |
+| `Space` / `X` / `J` / `K` | fire |
+| `P` / `Esc` | pause |
+| `R` | restart (game over) |
+| `M` | mute (remembered) |
+
+Touch: drag anywhere to fly (the ship hovers above your finger), hold to fire, tap to start/resume/retry.
+
+---
+
+## 5. Safari Start Page
+
+`safari-start-page.html` — a pixel-faithful recreation of a Japanese Safari start page. Pure-CSS autumn-forest wallpaper with floating light specks and film grain, a live clock in the corner, and the familiar layout: a favorites grid over a suggestions row.
+
+<img src="screenshots/safari-start-page.png" width="680" alt="Safari start page">
+
+- **Favorites** — Amazon, Booking.com, Yahoo! Japan, 楽天市場, 楽天Infoseek, 楽天Infoseek NEWS, AliExpress (in 11.11 party mode), Banggood, Apex Football (your slot — the tile is wired to `#` waiting for your URL), Twitter, ヤフオク! — plus an "Add a site" tile.
+- **Suggestions** — Google Calendar (with a **live month/day** on the tile), Drive, Translate, Slides, Sheets, Meet.
+- The whole 1116×561 stage scales down to fit your window and never upscales, so it stays razor-sharp.
+
+---
+
+## 6. Voxelcraft — voxel sandbox
+
+`minecraft/index.html` — a complete, playable 3D voxel sandbox in the spirit of Minecraft, in one file. **Everything is procedural**: a 16×16 texture atlas drawn on a canvas at boot (grass, stone, ores, torches, lava…), sound effects synthesized with Web Audio oscillators and noise buffers, and a seeded terrain generator. No texture files, no model files, no audio files.
+
+<img src="screenshots/minecraft-play.png" width="680" alt="Voxelcraft gameplay — first-person voxel terrain at day">
+
+**World.** A seeded simplex-noise terrain with four biomes (plains, forest, desert, mountains), cave carving, water at sea level with sandy beaches, oak trees, coal/iron/diamond ore veins, and an unbreakable bedrock floor. The world is split into 16×64×16 chunks that stream in and out around you, with hidden-face culling so only visible block faces are drawn.
+
+**Light & sky.** A smooth day/night cycle with a travelling sun and moon, interpolated sky and fog, column sky-light plus BFS block-light from torches and lava, and baked per-face shading. Caves are dark until you bring a torch.
+
+**You.** First-person pointer-lock controls: `WASD` move, `Space` jump/swim (double-tap to fly in creative), `Shift` sneak (no falling off ledges), double-`W`/`Ctrl` sprint, full AABB collision, gravity, water buoyancy, fall damage, drowning, and lava damage. `C` toggles **Survival** (10 hearts, hunger, tool-based mining, item drops) and **Creative** (flight, instant break, full palette).
+
+**Making things.** `E` opens inventory + a 2×2 crafting grid; right-clicking a placed Crafting Table gives the full 3×3. Working recipes for planks, sticks, tables, torches, a furnace (smelt sand→glass, iron ore→ingot), and wooden/stone/iron pickaxes, axes, shovels and swords.
+
+**Life.** Procedural articulated mobs: wandering pigs that drop porkchop, and zombies that spawn at night, chase, and knock back when hit. Blocks drop as floating spinning items that magnetize to you.
+
+**Keeping it.** `F3` debug overlay (FPS, coords, chunk, biome, seed), `Esc` pause menu with a render-distance slider, and `localStorage` save/load plus JSON export/import of your world edits, position and inventory.
+
+<img src="screenshots/minecraft-inventory.png" width="440" alt="Voxelcraft inventory and crafting UI"> <img src="screenshots/minecraft-pause.png" width="440" alt="Voxelcraft pause menu">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `WASD` · `Space` · `Shift` | move · jump/swim · sneak |
+| mouse | look · left: mine/attack · right: place/use/eat |
+| `1`–`9` / wheel | hotbar |
+| `E` | inventory & crafting |
+| `C` | creative / survival |
+| `F3` | debug · `Esc` pause |
+
+---
+
+## Developer notes
+
+### Repo layout
+
+```
+├── index.html              # single-file marketing tour of the collection
+├── nova-os.html            # the pocket OS (embeds the three games)
+├── subway-rush.html        # Rail Rush 3D — source of truth
+├── firewall.html           # Firewall — source of truth
+├── space-impact.html       # Space Impact — source of truth
+├── safari-start-page.html  # Safari start page
+├── minecraft/index.html    # Voxelcraft — the 3D voxel sandbox
+├── screenshots/            # README & pitch imagery
+├── .fw-sync.js             # mirrors firewall.html  → tpl-firewall in nova-os.html
+├── .si-sync.js             # mirrors space-impact.html → tpl-space  in nova-os.html
+├── .subway-sync.js         # mirrors subway-rush.html → tpl-subway in nova-os.html
+├── .subway-sheet.js        # extracts Jake's rig into a 3-view model sheet HTML
+└── .shots/                 # screenshot tooling (puppeteer-core)
+```
+
+**Sync convention:** the standalone game files are the source of truth. Nova OS carries each game as an inline `<script type="text/html">` template that it restores at load time into a srcdoc iframe. Internal `</script>` tags are stored as the token `__NOVA_SCRIPT_END__` so the template stays parseable (Rail Rush loads three.js from a CDN, so it has two). After editing a game, run e.g. `node .fw-sync.js` to mirror it into `nova-os.html` — the scripts include sanity checks that fail loudly on unexpected structure.
+
+**Screenshots:** `cd .shots && npm i`, then `npm run shot` walks every app and screen in headless Chrome and writes the PNGs here; `node verify.js` re-checks them (pixel stats + targeted color checks + DOM assertions). Every capture asserts the on-screen state it claims, so a misnamed screenshot fails loudly instead of shipping.
+
+### Engineering traits across the set
+
+- **Single-file everything** — one HTML per app (and the pitch page); CSS and JS inline; no frameworks.
+- **Offline-first** — nothing calls the network except Rail Rush's three.js CDN (with an automatic fallback CDN and an explicit error screen).
+- **Persistent** — scores, notes, events, weather-city, mute, wallpaper and settings survive reloads via `localStorage`, all behind safe try/catch wrappers.
+- **Keyboard & touch** — every app is playable without a mouse; every mouse action has a touch equivalent.
+- **Respectful of preferences** — `prefers-reduced-motion` is honored (overridable in Nova OS Settings), focus rings and ARIA labels throughout, `aria-live` where it matters.
+- **Responsive by design** — Nova OS scales its device to the viewport and goes full-bleed on phones; Firewall rotates its circuits between landscape and portrait; Space Impact integer-scales its LCD to any surface.
+
+---
+
+*Prototyped end-to-end with Qwen Code as a test bench for the Qwen 27B model — one prompt per screen, one file per app.*

@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1015" />
+    <title>Space Impact</title>
+    <style>
+      :root {
+        --lcd-bg: #b5cfab;
+        --btn-hi: #eef1f3;
+        --btn-lo: #b3babf;
+        --btn-edge: #8b939a;
+        --btn-sh: #79818a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 22px 12px 26px;
+        background-color: #0b1015;
+        background-image: radial-gradient(
+            1px 1px at 12% 22%,
+            rgba(255, 255, 255, 0.5),
+            transparent 60%
+          ),
+          radial-gradient(1px 1px at 68% 12%, rgba(255, 255, 255, 0.38), transparent 60%),
+          radial-gradient(1.6px 1.6px at 84% 64%, rgba(255, 255, 255, 0.3), transparent 60%),
+          radial-gradient(1px 1px at 34% 78%, rgba(255, 255, 255, 0.42), transparent 60%),
+          radial-gradient(1px 1px at 52% 40%, rgba(255, 255, 255, 0.28), transparent 60%),
+          radial-gradient(1.4px 1.4px at 22% 55%, rgba(255, 255, 255, 0.3), transparent 60%),
+          radial-gradient(1100px 680px at 50% 16%, #182231 0%, #0b1015 72%);
+        color: #aab4bd;
+        font-family: system-ui, 'Segoe UI', sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+      .stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(94vw, 400px);
+      }
+      .phone {
+        width: 100%;
+        position: relative;
+        padding: 14px 14px 18px;
+        border-radius: 42px 42px 38px 38px;
+        background: linear-gradient(165deg, #4a5158 0%, #2c3137 55%, #212529 100%);
+        box-shadow:
+          0 34px 70px rgba(0, 0, 0, 0.6),
+          0 4px 14px rgba(0, 0, 0, 0.45),
+          inset 0 2px 2px rgba(255, 255, 255, 0.16),
+          inset 0 -4px 8px rgba(0, 0, 0, 0.45);
+        animation: drop 0.55s cubic-bezier(0.2, 0.7, 0.3, 1.2) both;
+      }
+      @keyframes drop {
+        from {
+          opacity: 0;
+          transform: translateY(-14px) scale(0.985);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .phone {
+          animation: none;
+        }
+      }
+      .earpiece {
+        width: 62px;
+        height: 7px;
+        margin: 2px auto 7px;
+        border-radius: 4px;
+        background: repeating-linear-gradient(90deg, #111518 0 4px, transparent 4px 8px);
+        opacity: 0.85;
+      }
+      .brand {
+        text-align: center;
+        color: #d3dae0;
+        font-weight: 800;
+        font-size: 15px;
+        letter-spacing: 0.24em;
+        text-indent: 0.24em;
+        margin: 0 0 9px;
+      }
+      .brand span {
+        font-weight: 400;
+        font-size: 11px;
+        letter-spacing: 0.3em;
+        opacity: 0.55;
+      }
+      .screenwell {
+        position: relative;
+        background: #0f1410;
+        border-radius: 14px;
+        padding: 10px;
+        box-shadow:
+          inset 0 3px 10px rgba(0, 0, 0, 0.85),
+          inset 0 -1px 2px rgba(255, 255, 255, 0.05),
+          0 1px 0 rgba(255, 255, 255, 0.07);
+      }
+      #lcd {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 5px;
+        background: var(--lcd-bg);
+        image-rendering: pixelated;
+        image-rendering: -moz-crisp-edges;
+      }
+      .glass {
+        position: absolute;
+        left: 10px;
+        top: 10px;
+        right: 10px;
+        bottom: 10px;
+        border-radius: 5px;
+        pointer-events: none;
+        background:
+          linear-gradient(
+            112deg,
+            rgba(255, 255, 255, 0.17) 0%,
+            rgba(255, 255, 255, 0.05) 20%,
+            transparent 40%
+          ),
+          repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px);
+        box-shadow: inset 0 0 16px rgba(18, 38, 24, 0.28);
+      }
+      .ctrl {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 13px;
+      }
+      button {
+        font-family: inherit;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:focus-visible {
+        outline: 2px solid #7fb2ff;
+        outline-offset: 2px;
+      }
+      .soft {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        width: 62px;
+        height: 42px;
+        border-radius: 12px;
+        border: 1px solid var(--btn-edge);
+        background: linear-gradient(var(--btn-hi), var(--btn-lo));
+        color: #3a444d;
+        box-shadow: 0 2px 0 var(--btn-sh), inset 0 1px 0 #fff;
+        cursor: pointer;
+        padding: 0;
+      }
+      .soft .ic {
+        font-size: 13px;
+        line-height: 1;
+      }
+      .soft em {
+        font-style: normal;
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        opacity: 0.6;
+      }
+      .soft:active,
+      .soft.on {
+        transform: translateY(1px);
+        box-shadow: 0 1px 0 var(--btn-sh), inset 0 2px 4px rgba(0, 0, 0, 0.22);
+        background: linear-gradient(#dfe3e6, #adb5ba);
+      }
+      .dpad {
+        display: grid;
+        grid-template-columns: repeat(3, 42px);
+        grid-template-rows: repeat(3, 28px);
+        gap: 4px;
+      }
+      .dbtn {
+        border-radius: 9px;
+        border: 1px solid var(--btn-edge);
+        background: linear-gradient(var(--btn-hi), var(--btn-lo));
+        color: #4a545d;
+        font-size: 10px;
+        box-shadow: 0 2px 0 var(--btn-sh);
+        cursor: pointer;
+        padding: 0;
+      }
+      .dbtn:active,
+      .dbtn.on {
+        transform: translateY(1px);
+        box-shadow: 0 1px 0 var(--btn-sh), inset 0 2px 4px rgba(0, 0, 0, 0.22);
+      }
+      .dbtn.ok {
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 32%, #f2f5f7, #bfc6cb 70%);
+        color: #5a646d;
+        font-size: 8px;
+      }
+      .dup {
+        grid-area: 1 / 2;
+      }
+      .dle {
+        grid-area: 2 / 1;
+      }
+      .dok {
+        grid-area: 2 / 2;
+      }
+      .dri {
+        grid-area: 2 / 3;
+      }
+      .dda {
+        grid-area: 3 / 2;
+      }
+      .keypad {
+        margin-top: 13px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 7px;
+      }
+      .key {
+        height: 36px;
+        border-radius: 11px;
+        border: 1px solid var(--btn-edge);
+        background: linear-gradient(#eef1f3 0%, #c9cfd3 55%, var(--btn-lo) 100%);
+        color: #2f3840;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1px;
+        box-shadow: 0 2px 0 var(--btn-sh), inset 0 1px 0 #fff;
+        cursor: pointer;
+        padding: 0;
+      }
+      .key b {
+        font-size: 14px;
+        line-height: 1;
+        font-weight: 700;
+      }
+      .key small {
+        font-size: 8px;
+        letter-spacing: 0.1em;
+        opacity: 0.5;
+        font-weight: 600;
+      }
+      .key:active,
+      .key.on {
+        transform: translateY(1px);
+        box-shadow: 0 1px 0 var(--btn-sh), inset 0 2px 4px rgba(0, 0, 0, 0.2);
+        background: linear-gradient(#dde1e4, #aab2b7);
+      }
+      .mic {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #14181c;
+        margin: 12px auto 0;
+        opacity: 0.8;
+      }
+      .hint {
+        margin: 16px 0 0;
+        text-align: center;
+        color: #8b97a2;
+        font-size: 12px;
+        font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+      }
+      .foot {
+        margin: 7px 0 0;
+        text-align: center;
+        color: #4d5861;
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+      }
+      noscript {
+        color: #d0a5a5;
+        font-size: 13px;
+      }
+      /* ---- native full-screen mode (overrides the phone-shell rules above) ---- */
+      body {
+        display: block;
+        padding: 0;
+        background-color: #0a0f14;
+        background-image: none;
+        overflow: hidden;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+        cursor: crosshair;
+      }
+      #lcd {
+        border-radius: 6px;
+        box-shadow:
+          0 0 0 1px rgba(0, 0, 0, 0.6),
+          0 0 56px rgba(181, 207, 171, 0.12);
+      }
+      noscript {
+        position: fixed;
+        bottom: 12px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body data-state="boot">
+    <div id="stage">
+      <canvas
+        id="lcd"
+        width="48"
+        height="84"
+        role="img"
+        aria-label="Space Impact game screen"
+      ></canvas>
+    </div>
+    <noscript>JavaScript is required to run this game.</noscript>
+    <script>
+      "use strict";
+      (() => {
+        /* ================= canvas & utils ================= */
+        // logical LCD buffer — the 3310's 84x48 pixel budget, transposed so the
+        // playfield fills a modern portrait screen edge to edge
+        const W = 48,
+          H = 84;
+        const BG = '#b5cfab',
+          INK = '#16241a';
+        const cv = document.getElementById('lcd');
+        const ctx = cv.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const ri = (a, b) => Math.floor(rnd(a, b + 1));
+        const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+        const pad = (n, l) => String(Math.min(n, 10 ** l - 1)).padStart(l, '0');
+        function lsGet(k) {
+          try {
+            return localStorage.getItem(k);
+          } catch (e) {
+            return null;
+          }
+        }
+        function lsSet(k, v) {
+          try {
+            localStorage.setItem(k, v);
+          } catch (e) {}
+        }
+
+        /* ================= sprites ================= */
+        function makeSpr(rows) {
+          const h = rows.length,
+            w = rows[0].length;
+          const buf = new Uint8Array(w * h);
+          for (let y = 0; y < h; y++)
+            for (let x = 0; x < w; x++) {
+              const c = rows[y][x];
+              if (c === '#') buf[y * w + x] = 1;
+              else if (c === 'o') buf[y * w + x] = 2; // dithered half-tone
+            }
+          return { w, h, buf };
+        }
+        const SPR = {
+          ship: makeSpr([
+            '....#....',
+            '....#....',
+            '...###...',
+            '..#####..',
+            '.#######.',
+            '#########',
+            '##.###.##',
+          ]),
+          saucer: makeSpr([
+            '...###...',
+            '..#####..',
+            '#########',
+            '#.#####.#',
+            '##.###.##',
+          ]),
+          fighter: makeSpr([
+            '...#...',
+            '..###..',
+            '.#####.',
+            '#######',
+            '###.###',
+            '##...##',
+            '#.....#',
+          ]),
+          heavy: makeSpr([
+            '..#######..',
+            '.#########.',
+            '###########',
+            '##.#####.##',
+            '###########',
+            '.##.###.##.',
+            '.#..###..#.',
+            '....###....',
+          ]),
+          rock: makeSpr([
+            '..###..',
+            '.#####.',
+            '##o###.',
+            '##oo###',
+            '.###o##',
+            '.#####.',
+            '..###..',
+          ]),
+          heart: makeSpr([
+            '.#.#.',
+            '#####',
+            '#####',
+            '.###.',
+            '..#..',
+          ]),
+          gem: makeSpr([
+            '..#..',
+            '.###.',
+            '#####',
+            '.###.',
+            '..#..',
+          ]),
+          box: makeSpr([
+            '#######',
+            '#.....#',
+            '#.....#',
+            '#.....#',
+            '#.....#',
+            '#.....#',
+            '#######',
+          ]),
+        };
+
+        /* ================= 3x5 bitmap font ================= */
+        const F = {
+          A: ['.#.', '#.#', '###', '#.#', '#.#'],
+          B: ['###', '#.#', '###', '#.#', '###'],
+          C: ['.##', '#..', '#..', '#..', '.##'],
+          D: ['###', '#..', '#..', '#..', '###'],
+          E: ['###', '#..', '##.', '#..', '###'],
+          F: ['###', '#..', '##.', '#..', '#..'],
+          G: ['.##', '#..', '##.', '#.#', '.##'],
+          H: ['#.#', '#.#', '###', '#.#', '#.#'],
+          I: ['###', '.#.', '.#.', '.#.', '###'],
+          J: ['..#', '..#', '..#', '#.#', '.##'],
+          K: ['#.#', '#.#', '##.', '#.#', '#.#'],
+          L: ['#..', '#..', '#..', '#..', '###'],
+          M: ['#.#', '###', '###', '#.#', '#.#'],
+          N: ['##.', '#.#', '#.#', '#.#', '#.#'],
+          O: ['.##', '#.#', '#.#', '#.#', '.##'],
+          P: ['###', '#.#', '###', '#..', '#..'],
+          Q: ['.##', '#.#', '#.#', '##.', '.#.'],
+          R: ['###', '#.#', '###', '#.#', '#.#'],
+          S: ['.##', '#..', '.##', '..#', '##.'],
+          T: ['###', '.#.', '.#.', '.#.', '.#.'],
+          U: ['#.#', '#.#', '#.#', '#.#', '.##'],
+          V: ['#.#', '#.#', '#.#', '.#.', '.#.'],
+          W: ['#.#', '#.#', '###', '###', '#.#'],
+          X: ['#.#', '.##', '#.#', '.##', '#.#'],
+          Y: ['#.#', '#.#', '.#.', '.#.', '.#.'],
+          Z: ['###', '..#', '.##', '#..', '###'],
+          0: ['.##', '#.#', '#.#', '#.#', '.##'],
+          1: ['..#', '..#', '..#', '..#', '###'],
+          2: ['.##', '#..', '..#', '.#.', '###'],
+          3: ['###', '..#', '.##', '..#', '###'],
+          4: ['.#.', '##.', '###', '#..', '#..'],
+          5: ['###', '#..', '###', '..#', '.##'],
+          6: ['.##', '#..', '###', '#.#', '.##'],
+          7: ['###', '..#', '.#.', '#..', '#..'],
+          8: ['.##', '#.#', '.##', '#.#', '.##'],
+          9: ['.##', '#.#', '.##', '..#', '##.'],
+          ':': ['...', '.#.', '...', '.#.', '...'],
+          '.': ['...', '...', '...', '...', '.#.'],
+          '-': ['...', '...', '###', '...', '...'],
+          '!': ['.#.', '.#.', '.#.', '...', '.#.'],
+          '?': ['.##', '..#', '.##', '...', '.#.'],
+          '/': ['..#', '.#.', '.#.', '#..', '..#'],
+          '+': ['.#.', '.#.', '###', '.#.', '.#.'],
+          '%': ['#.#', '..#', '.#.', '#..', '#.#'],
+          ' ': ['...', '...', '...', '...', '...'],
+        };
+
+        /* ================= draw helpers ================= */
+        function px(x, y, s) {
+          ctx.fillRect(Math.round(x), Math.round(y), s || 1, s || 1);
+        }
+        function drawSpr(sp, x, y, sc) {
+          sc = sc || 1;
+          for (let y2 = 0; y2 < sp.h; y2++)
+            for (let x2 = 0; x2 < sp.w; x2++) {
+              const v = sp.buf[y2 * sp.w + x2];
+              if (!v) continue;
+              if (v === 2 && ((x2 + y2) & 1)) continue;
+              px(x + x2 * sc, y + y2 * sc, sc);
+            }
+        }
+        function text(s, x, y, sc) {
+          sc = sc || 1;
+          for (let i = 0; i < s.length; i++) {
+            const g = F[s[i]] || F['?'];
+            for (let r = 0; r < 5; r++)
+              for (let c = 0; c < 3; c++)
+                if (g[r][c] === '#') px(x + i * 4 * sc + c * sc, y + r * sc, sc);
+          }
+        }
+        function tw(s, sc) {
+          sc = sc || 1;
+          return s.length * 4 * sc - sc;
+        }
+        function ctext(s, cx, y, sc) {
+          text(s, Math.round(cx - tw(s, sc) / 2), y, sc);
+        }
+
+        /* dashed shield ring around player centre */
+        const SH = [];
+        for (let a = 0; a < 360; a += 15)
+          if ((a / 15) % 2 === 0)
+            SH.push([Math.round(Math.cos((a * Math.PI) / 180) * 7), Math.round(Math.sin((a * Math.PI) / 180) * 7)]);
+
+        /* ================= chiptune audio ================= */
+        let actx = null,
+          master = null,
+          nbuf = null;
+        let muted = lsGet('si_mute') === '1';
+        function aEnsure() {
+          if (actx) {
+            if (actx.state === 'suspended') actx.resume();
+            return;
+          }
+          try {
+            actx = new (window.AudioContext || window.webkitAudioContext)();
+            master = actx.createGain();
+            master.gain.value = muted ? 0 : 0.45;
+            master.connect(actx.destination);
+            const len = (actx.sampleRate * 0.4) | 0;
+            nbuf = actx.createBuffer(1, len, actx.sampleRate);
+            const d = nbuf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          } catch (e) {}
+        }
+        function tone(f0, f1, dur, vol, type, delay) {
+          if (!actx || muted) return;
+          const t = actx.currentTime + (delay || 0);
+          const o = actx.createOscillator(),
+            g = actx.createGain();
+          o.type = type || 'square';
+          o.frequency.setValueAtTime(f0, t);
+          if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g);
+          g.connect(master);
+          o.start(t);
+          o.stop(t + dur + 0.03);
+        }
+        function hiss(dur, vol, fc, delay) {
+          if (!actx || muted) return;
+          const t = actx.currentTime + (delay || 0);
+          const s = actx.createBufferSource();
+          s.buffer = nbuf;
+          const flt = actx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(fc, t);
+          flt.frequency.exponentialRampToValueAtTime(Math.max(60, fc * 0.2), t + dur);
+          const g = actx.createGain();
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          s.connect(flt);
+          flt.connect(g);
+          g.connect(master);
+          s.start(t);
+          s.stop(t + dur + 0.03);
+        }
+        const snd = {
+          fire() {
+            tone(880, 220, 0.07, 0.15);
+          },
+          tick() {
+            tone(320, 0, 0.03, 0.1);
+          },
+          click() {
+            tone(1400, 0, 0.025, 0.06);
+          },
+          hit() {
+            tone(220, 70, 0.06, 0.25);
+            hiss(0.06, 0.25, 1400);
+          },
+          boom(big) {
+            hiss(big ? 0.4 : 0.22, big ? 0.6 : 0.4, big ? 900 : 1200);
+            tone(150, 40, big ? 0.35 : 0.2, big ? 0.4 : 0.3, 'triangle');
+          },
+          pow() {
+            tone(660, 0, 0.06, 0.2, 'square', 0);
+            tone(880, 0, 0.06, 0.2, 'square', 0.07);
+            tone(1320, 0, 0.09, 0.2, 'square', 0.14);
+          },
+          lvl() {
+            [523, 659, 784, 1046].forEach((fq, i) => tone(fq, 0, 0.09, 0.22, 'square', i * 0.08));
+          },
+          start() {
+            [262, 392, 523, 784].forEach((fq, i) => tone(fq, 0, 0.07, 0.2, 'square', i * 0.06));
+          },
+          over() {
+            [392, 311, 247, 196].forEach((fq, i) => tone(fq, fq * 0.98, 0.22, 0.25, 'triangle', i * 0.22));
+          },
+        };
+        function toggleMute() {
+          muted = !muted;
+          lsSet('si_mute', muted ? '1' : '0');
+          if (master) master.gain.value = muted ? 0 : 0.45;
+          if (!muted) aEnsure();
+        }
+
+        /* ================= input ================= */
+        const keys = {};
+        const KMAP = {
+          ArrowLeft: 'left', a: 'left', A: 'left',
+          ArrowRight: 'right', d: 'right', D: 'right',
+          ArrowUp: 'up', w: 'up', W: 'up',
+          ArrowDown: 'down', s: 'down', S: 'down',
+          ' ': 'fire', x: 'fire', X: 'fire', j: 'fire', J: 'fire', k: 'fire', K: 'fire',
+          Enter: 'ok', '5': 'ok',
+        };
+        function setKey(n, d) {
+          keys[n] = d;
+        }
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'm' || e.key === 'M') {
+            toggleMute();
+            e.preventDefault();
+            return;
+          }
+          if (e.key === 'r' || e.key === 'R') {
+            if (state === 'over') doRestart();
+            return;
+          }
+          if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+            if (!e.repeat) togglePause();
+            e.preventDefault();
+            return;
+          }
+          const n = KMAP[e.key];
+          if (!n) return;
+          if (e.key.indexOf('Arrow') === 0 || e.key === ' ') e.preventDefault();
+          if (e.repeat) {
+            setKey(n, true);
+            return;
+          }
+          if (n === 'pause') {
+            togglePause();
+            return;
+          }
+          setKey(n, true);
+          aEnsure();
+        });
+        window.addEventListener('keyup', (e) => {
+          const n = KMAP[e.key];
+          if (n && n !== 'pause') setKey(n, false);
+        });
+        window.addEventListener('blur', () => {
+          for (const k in keys) keys[k] = false;
+          touchOn = false;
+        });
+        /* ================= touch steering (modern mobile) ================= */
+        // drag anywhere to fly (ship hovers above the finger), hold to fire,
+        // tap on other screens to start / resume / retry
+        const stage = document.getElementById('stage');
+        let touchOn = false,
+          touchTX = 0,
+          touchTY = 0;
+        function toLogical(cx, cy) {
+          const r = cv.getBoundingClientRect();
+          return { x: ((cx - r.left) / r.width) * W, y: ((cy - r.top) / r.height) * H };
+        }
+        function aimTouch(cx, cy) {
+          const p = toLogical(cx, cy);
+          touchTX = p.x;
+          touchTY = p.y - 14;
+        }
+        stage.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          aEnsure();
+          snd.click();
+          if (state === 'boot') {
+            setState('title');
+            return;
+          }
+          if (state === 'title') {
+            startPlay();
+            return;
+          }
+          if (state === 'over') {
+            if (overT > 40) doRestart();
+            return;
+          }
+          if (state === 'pause') {
+            togglePause();
+            return;
+          }
+          touchOn = true;
+          aimTouch(e.clientX, e.clientY);
+        });
+        stage.addEventListener('pointermove', (e) => {
+          if (touchOn && state === 'play') aimTouch(e.clientX, e.clientY);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) =>
+          stage.addEventListener(ev, () => {
+            touchOn = false;
+          })
+        );
+        stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        /* ================= game state ================= */
+        let state = 'boot';
+        let fr = 0;
+        let score = 0,
+          hi = parseInt(lsGet('si_hi') || '0', 10) || 0,
+          lives = 3,
+          level = 1,
+          kills = 0,
+          weapon = 1,
+          shieldT = 0,
+          tripleT = 0;
+        let recNew = false,
+          overT = 0,
+          bootT = 0,
+          dieT = 0,
+          dead = false;
+        const P = { x: 19, y: 70, inv: 0 };
+        let enemies = [],
+          ps = [],
+          es = [],
+          items = [],
+          parts = [],
+          pops = [];
+        let spawnT = 50,
+          fireCd = 0,
+          bannerT = 0,
+          bannerTx = '',
+          shakeT = 0;
+        const stars = [];
+        for (let i = 0; i < 44; i++) stars.push({ x: ri(0, W - 1), y: ri(0, H - 1), s: rnd(0.1, 0.45) });
+
+        function setState(s) {
+          state = s;
+          document.body.dataset.state = s;
+        }
+        function ov(x1, y1, w1, h1, x2, y2, w2, h2) {
+          return x1 < x2 + w2 - 1 && x1 + w1 - 1 > x2 && y1 < y2 + h2 - 1 && y1 + h1 - 1 > y2;
+        }
+        function showBanner(t) {
+          bannerTx = t;
+          bannerT = 70;
+        }
+        function burst(cx, cy, n, sp, big) {
+          for (let i = 0; i < n; i++) {
+            const a = rnd(0, Math.PI * 2),
+              v = rnd(0.3, sp);
+            parts.push({
+              x: cx + rnd(-1, 1),
+              y: cy + rnd(-1, 1),
+              vx: Math.cos(a) * v,
+              vy: Math.sin(a) * v,
+              life: rnd(10, 24),
+              size: big && Math.random() < 0.4 ? 2 : 1,
+            });
+          }
+          if (parts.length > 140) parts.splice(0, parts.length - 140);
+        }
+
+        function startPlay() {
+          score = 0;
+          lives = 3;
+          level = 1;
+          kills = 0;
+          weapon = 1;
+          shieldT = 0;
+          tripleT = 0;
+          enemies = [];
+          ps = [];
+          es = [];
+          items = [];
+          parts = [];
+          pops = [];
+          P.x = ((W - SPR.ship.w) / 2) | 0;
+          P.y = 70;
+          P.inv = 60;
+          spawnT = 50;
+          dead = false;
+          dieT = 0;
+          setState('play');
+          snd.start();
+        }
+        function doRestart() {
+          startPlay();
+        }
+        function togglePause() {
+          if (state === 'play') setState('pause');
+          else if (state === 'pause') setState('play');
+        }
+
+        /* ================= spawning & shooting ================= */
+        function spawnEnemy() {
+          const r = Math.random() * 100;
+          const wc = clamp(5 + level * 2, 7, 25),
+            wb = clamp(20 + level * 3, 20, 45);
+          let t = 'A';
+          if (level >= 2 && r < wc) t = 'C';
+          else if (r < wc + wb) t = 'B';
+          const spr = t === 'A' ? SPR.saucer : t === 'B' ? SPR.fighter : SPR.heavy;
+          const e = {
+            t,
+            spr,
+            w: spr.w,
+            h: spr.h,
+            hp: t === 'C' ? (level >= 7 ? 3 : 2) : 1,
+            x: ri(1, W - 1 - spr.w),
+            y: -spr.h,
+            ft: rnd(60, 140),
+            tph: rnd(0, 6.28),
+          };
+          e.bx = e.x;
+          e.vy =
+            t === 'A' ? Math.min(1.15, rnd(0.5, 0.75) + level * 0.04) : t === 'B' ? Math.min(1.5, 0.8 + level * 0.05) : Math.min(0.6, 0.32 + level * 0.02);
+          enemies.push(e);
+        }
+        function aimShot(e, offVx) {
+          if (es.length >= 24) return;
+          const cx = e.x + e.w / 2,
+            cy = e.y + e.h;
+          const dx = P.x + 4 - cx,
+            dy = P.y + 3 - cy;
+          const d = Math.hypot(dx, dy) || 1;
+          const sp = Math.min(2.8, 1.5 + level * 0.08);
+          es.push({
+            x: cx - 0.5,
+            y: cy,
+            vx: clamp((dx / d) * sp + (offVx || 0), -1.6, 1.6),
+            vy: Math.max(0.35, (dy / d) * sp),
+          });
+        }
+        function fireShot() {
+          const offs = weapon === 3 ? [-4, 0, 4] : weapon === 2 ? [-3, 3] : [0];
+          for (const o of offs) ps.push({ x: P.x + 4 + o, y: P.y - 2 });
+          fireCd = 9;
+          snd.fire();
+        }
+
+        /* ================= damage / pickups ================= */
+        function killEnemy(e, idx) {
+          const pts = e.t === 'A' ? 10 : e.t === 'B' ? 25 : 50;
+          score += pts;
+          kills++;
+          pops.push({ x: e.x + e.w / 2, y: e.y, txt: '+' + pts, t: 38 });
+          burst(e.x + e.w / 2, e.y + e.h / 2, e.t === 'C' ? 24 : 13, e.t === 'C' ? 1.4 : 1.0, e.t === 'C');
+          snd.boom(e.t === 'C');
+          shakeT = Math.max(shakeT, e.t === 'C' ? 8 : 3);
+          if (Math.random() < 0.1) {
+            const rr = Math.random();
+            items.push({ x: e.x + e.w / 2 - 3, y: e.y, kind: rr < 0.5 ? 'W' : rr < 0.8 ? 'S' : 'U' });
+          }
+          enemies.splice(idx, 1);
+        }
+        function hitPlayer() {
+          if (shieldT > 0) {
+            shieldT = 0;
+            P.inv = 40;
+            burst(P.x + 4, P.y + 3, 12, 1.2, false);
+            snd.hit();
+            es = es.filter((b) => Math.hypot(b.x - P.x - 4, b.y - P.y - 3) > 18);
+            return;
+          }
+          lives--;
+          weapon = 1;
+          tripleT = 0;
+          burst(P.x + 4, P.y + 3, 26, 1.5, true);
+          snd.boom(true);
+          shakeT = 10;
+          const near = es.slice(0, 6);
+          es.length = 0;
+          for (const b of near) burst(b.x, b.y, 3, 0.6, false);
+          if (lives <= 0) {
+            dead = true;
+            dieT = 55;
+            P.inv = 9999;
+          } else P.inv = 90;
+        }
+        function finishGameOver() {
+          recNew = score > hi;
+          if (recNew) {
+            hi = score;
+            lsSet('si_hi', String(hi));
+          }
+          overT = 0;
+          setState('over');
+          snd.over();
+        }
+        function pickup(it) {
+          if (it.kind === 'W') {
+            if (weapon === 3) score += 150;
+            weapon = 3;
+            tripleT = 600;
+            pops.push({ x: P.x + 4, y: P.y - 4, txt: weapon === 3 ? 'TRIPLE!' : '+150', t: 38 });
+          } else if (it.kind === 'S') {
+            shieldT = 600;
+            pops.push({ x: P.x + 4, y: P.y - 4, txt: 'SHIELD', t: 38 });
+          } else {
+            if (lives < 3) {
+              lives++;
+              pops.push({ x: P.x + 4, y: P.y - 4, txt: '1UP', t: 38 });
+            } else {
+              score += 300;
+              pops.push({ x: P.x + 4, y: P.y - 4, txt: '+300', t: 38 });
+            }
+          }
+          score += it.kind === 'W' && weapon === 3 ? 0 : 100;
+          snd.pow();
+        }
+
+        /* ================= simulation ================= */
+        function update(f) {
+          if (!dead) {
+            let mx = 0,
+              my = 0;
+            if (keys.left) mx -= 1;
+            if (keys.right) mx += 1;
+            if (keys.up) my -= 1;
+            if (keys.down) my += 1;
+            P.x = clamp(P.x + mx * 2.1 * f, 1, W - 1 - SPR.ship.w);
+            P.y = clamp(P.y + my * 2.1 * f, 40, 76);
+            if (touchOn) {
+              const bl = Math.min(1, 0.5 * f);
+              P.x = clamp(P.x + (touchTX - P.x - 4) * bl, 1, W - 1 - SPR.ship.w);
+              P.y = clamp(P.y + (touchTY - P.y - 3) * bl, 40, 76);
+            }
+            if (fireCd > 0) fireCd -= f;
+            if ((keys.fire || touchOn) && fireCd <= 0) fireShot();
+          } else {
+            dieT -= f;
+            if (dieT <= 0) {
+              finishGameOver();
+              return;
+            }
+          }
+          if (P.inv > 0) P.inv -= f;
+          if (shieldT > 0) {
+            shieldT -= f;
+            if (shieldT < 0) shieldT = 0;
+          }
+          if (tripleT > 0) {
+            tripleT -= f;
+            if (tripleT < 0) {
+              tripleT = 0;
+              weapon = 1;
+            }
+          }
+
+          spawnT -= f;
+          const maxE = Math.min(10, 3 + level);
+          if (spawnT <= 0 && enemies.length < maxE) {
+            spawnEnemy();
+            spawnT = Math.max(12, rnd(24, 40) - level * 2.4);
+          }
+
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            if (e.t === 'A') {
+              e.tph += 0.05 * f;
+              e.y += e.vy * f;
+              e.x = clamp(e.bx + Math.sin(e.tph) * 10, 1, W - 1 - e.w);
+              e.ft -= f;
+              if (e.ft <= 0 && e.y > 8 && e.y < H * 0.6) {
+                aimShot(e, 0);
+                e.ft = Math.max(60, rnd(110, 170) - level * 5);
+              }
+            } else if (e.t === 'B') {
+              e.y += e.vy * f;
+              const dx = P.x + 4 - (e.x + e.w / 2);
+              e.x = clamp(e.x + clamp(dx * 0.02, -0.8, 0.8) * f, 1, W - 1 - e.w);
+            } else {
+              e.y += e.vy * f;
+              e.ft -= f;
+              if (e.ft <= 0 && e.y > 6 && e.y < H * 0.6) {
+                aimShot(e, -0.4);
+                aimShot(e, 0.4);
+                e.ft = Math.max(80, rnd(140, 200) - level * 5);
+              }
+            }
+            if (e.y > H + 10) enemies.splice(i, 1);
+          }
+
+          for (let j = ps.length - 1; j >= 0; j--) {
+            const b = ps[j];
+            b.y -= 3.2 * f;
+            if (b.y < -4) ps.splice(j, 1);
+          }
+          for (let j = es.length - 1; j >= 0; j--) {
+            const b = es[j];
+            b.x += b.vx * f;
+            b.y += b.vy * f;
+            if (b.y > H + 4 || b.x < -4 || b.x > W + 4) es.splice(j, 1);
+          }
+
+          for (let k = items.length - 1; k >= 0; k--) {
+            const it = items[k];
+            it.y += 1.05 * f;
+            if (it.y > H + 8) {
+              items.splice(k, 1);
+              continue;
+            }
+            if (ov(it.x - 1, it.y - 1, 9, 9, P.x, P.y, SPR.ship.w, SPR.ship.h)) {
+              pickup(it);
+              items.splice(k, 1);
+            }
+          }
+
+          for (let i = enemies.length - 1; i >= 0; i--) {
+            const e = enemies[i];
+            for (let j = ps.length - 1; j >= 0; j--) {
+              const b = ps[j];
+              if (ov(b.x, b.y, 1, 4, e.x + 1, e.y + 1, e.w - 2, e.h - 2)) {
+                ps.splice(j, 1);
+                e.hp--;
+                burst(b.x, b.y + 2, 4, 0.8, false);
+                if (e.hp <= 0) killEnemy(e, i);
+                else snd.tick();
+                break;
+              }
+            }
+          }
+
+          if (!dead && P.inv <= 0) {
+            let bj = -1,
+              ei = -1;
+            for (let j = es.length - 1; j >= 0; j--) {
+              const b = es[j];
+              if (ov(b.x - 1, b.y - 1, 3, 5, P.x + 1, P.y + 1, SPR.ship.w - 2, SPR.ship.h - 2)) {
+                bj = j;
+                break;
+              }
+            }
+            if (bj < 0)
+              for (let i = enemies.length - 1; i >= 0; i--) {
+                const e = enemies[i];
+                if (ov(P.x + 1, P.y + 2, SPR.ship.w - 2, SPR.ship.h - 3, e.x + 1, e.y + 1, e.w - 2, e.h - 2)) {
+                  ei = i;
+                  break;
+                }
+              }
+            if (bj >= 0) es.splice(bj, 1);
+            if (ei >= 0) {
+              burst(enemies[ei].x + enemies[ei].w / 2, enemies[ei].y + enemies[ei].h / 2, 10, 1, false);
+              enemies.splice(ei, 1);
+            }
+            if (bj >= 0 || ei >= 0) hitPlayer();
+          }
+
+          for (let i = parts.length - 1; i >= 0; i--) {
+            const p = parts[i];
+            p.x += p.vx * f;
+            p.y += p.vy * f;
+            p.life -= f;
+            if (p.life <= 0) parts.splice(i, 1);
+          }
+          for (let i = pops.length - 1; i >= 0; i--) {
+            const p = pops[i];
+            p.y -= 0.25 * f;
+            p.t -= f;
+            if (p.t <= 0) pops.splice(i, 1);
+          }
+
+          const nl = 1 + ((kills / 10) | 0);
+          if (nl > level) {
+            level = nl;
+            snd.lvl();
+            showBanner('LEVEL ' + level);
+          }
+          if (shakeT > 0) shakeT -= f;
+          if (bannerT > 0) bannerT -= f;
+        }
+
+        /* ================= rendering ================= */
+        function drawStars() {
+          for (const st of stars) px(st.x, st.y);
+        }
+        function drawWorld() {
+          for (const it of items) {
+            drawSpr(SPR.box, it.x | 0, it.y | 0);
+            text(it.kind, it.x + 2, it.y + 1);
+          }
+          for (const e of enemies) drawSpr(e.spr, e.x | 0, e.y | 0);
+          for (const b of ps) {
+            px(b.x, b.y);
+            px(b.x, b.y + 1);
+            px(b.x, b.y + 2);
+            px(b.x, b.y + 3);
+          }
+          for (const b of es) {
+            px(b.x, b.y);
+            px(b.x, b.y + 1);
+            px(b.x, b.y + 2);
+          }
+          if (!dead) {
+            if (!(P.inv > 0 && ((fr >> 2) & 1))) drawSpr(SPR.ship, P.x | 0, P.y | 0);
+            const fe = (fr >> 2) & 1,
+              fy = P.y + 7;
+            px(P.x + 2, fy);
+            px(P.x + 6, fy);
+            if (fe) {
+              px(P.x + 2, fy + 1);
+              px(P.x + 6, fy + 1);
+            }
+            if (shieldT > 0 && !(shieldT < 60 && ((fr >> 2) & 1)))
+              for (const s of SH) px(P.x + 4 + s[0], P.y + 3 + s[1]);
+          }
+          for (const p of parts) px(p.x, p.y, p.size);
+          for (const p of pops) ctext(p.txt, p.x, p.y | 0);
+        }
+        function drawHUD() {
+          // row 1: hearts left, score right — row 2: level gem centred
+          for (let i = 0; i < 3; i++) if (i < lives) drawSpr(SPR.heart, 1 + i * 6, 1);
+          text(pad(score, 5), 29, 1);
+          drawSpr(SPR.gem, 17, 7);
+          text(pad(level, 2), 23, 7);
+        }
+        function drawBoot() {
+          drawSpr(SPR.ship, (W - SPR.ship.w) / 2, 4);
+          ctext('NOVA', W / 2, 16, 2);
+          ctext('GAMES', W / 2, 29, 1);
+          let s = '';
+          for (let i = 0, n = 1 + ((fr / 8) | 0) % 8; i < n; i++) s += '.';
+          ctext(s, W / 2, 38);
+        }
+        function drawTitle() {
+          text('HI ' + pad(hi, 5), 1, 1);
+          text('V1.0', W - 1 - tw('V1.0'), 1);
+          ctext('SPACE', W / 2, 8, 2);
+          ctext('IMPACT', W / 2, 20, 2);
+          drawSpr(SPR.ship, (W - SPR.ship.w * 2) / 2, 34, 2);
+          if (((fr / 32) | 0) % 2 === 0) ctext('TAP TO START', W / 2, 60);
+        }
+        function drawOver() {
+          ctext('GAME', W / 2, 20, 2);
+          ctext('OVER', W / 2, 32, 2);
+          ctext('SCORE ' + pad(score, 5), W / 2, 48);
+          if (recNew && ((fr / 24) | 0) % 2 === 0) ctext('NEW RECORD!', W / 2, 56);
+          else ctext('HI ' + pad(hi, 5), W / 2, 56);
+          if (((fr / 32) | 0) % 2 === 0) ctext('TAP TO RETRY', W / 2, 70);
+        }
+
+        function render() {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.fillStyle = BG;
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = INK;
+          let sx = 0,
+            sy = 0;
+          if (shakeT > 0 && !RM) {
+            sx = ri(-1, 1);
+            sy = ri(-1, 1);
+          }
+          ctx.save();
+          ctx.translate(sx, sy);
+          drawStars();
+          if (state === 'boot') drawBoot();
+          else if (state === 'title') drawTitle();
+          else if (state === 'play' || state === 'pause') drawWorld();
+          else if (state === 'over') drawOver();
+          ctx.restore();
+          if (state === 'play' || state === 'pause') drawHUD();
+          if (state === 'play' && bannerT > 0) ctext(bannerTx, W / 2, 30);
+          if (state === 'pause') {
+            ctext('PAUSED', W / 2, 36, 2);
+            if (((fr / 24) | 0) % 2 === 0) ctext('P TO RESUME', W / 2, 50);
+          }
+        }
+
+        /* ================= main loop ================= */
+        let last = performance.now(),
+          prevOk = false;
+        function ambient(f, mult) {
+          for (const st of stars) {
+            st.y += st.s * mult * f;
+            if (st.y >= H) st.y -= H;
+          }
+        }
+        function tick(now) {
+          requestAnimationFrame(tick);
+          let dt = now - last;
+          last = now;
+          if (dt > 50) dt = 50;
+          const f = dt / (1000 / 60);
+          fr += f;
+          const okE = !!keys.ok && !prevOk;
+          prevOk = !!keys.ok;
+          if (state === 'boot') {
+            bootT += f;
+            if (okE || bootT > 45) setState('title');
+          } else if (state === 'title') {
+            if (okE) startPlay();
+            ambient(f, 0.5);
+          } else if (state === 'over') {
+            overT += f;
+            ambient(f, 0.5);
+            if (okE && overT > 40) doRestart();
+          } else if (state === 'play') {
+            update(f);
+            ambient(f, 1 + level * 0.06);
+          }
+          render();
+        }
+        /* ================= responsive integer scaling ================= */
+        // crisp whole-pixel upscale of the 48x84 LCD buffer to fill whatever
+        // screen this runs in (browser window or Nova OS app stage)
+        function fitScreen() {
+          const avW = stage.clientWidth || 1,
+            avH = stage.clientHeight || 1;
+          const dpr = Math.min(window.devicePixelRatio || 1, 3);
+          let k = Math.floor(Math.min((avW * dpr) / W, (avH * dpr) / H));
+          if (k < 1) k = Math.max(0.4, Math.min(avW / W, avH / H));
+          k = Math.min(k, 24);
+          cv.style.width = (W * k) / dpr + 'px';
+          cv.style.height = (H * k) / dpr + 'px';
+        }
+        if (window.ResizeObserver) new ResizeObserver(fitScreen).observe(stage);
+        window.addEventListener('resize', fitScreen);
+        window.addEventListener('orientationchange', fitScreen);
+        fitScreen();
+
+        setState('boot');
+        requestAnimationFrame(tick);
+
+      })();
+    </script>
+  </body>
+</html>

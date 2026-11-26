@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Safari Start Page</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        background: #0a1517;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica,
+          Arial, 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans JP',
+          sans-serif;
+      }
+
+      /* ---------- stage (fixed 1116x561 canvas, scaled to fit) ---------- */
+      .stage {
+        position: relative;
+        width: 1116px;
+        height: 561px;
+        flex: 0 0 auto;
+        overflow: hidden;
+        border-radius: 6px;
+        transform-origin: center center;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+
+      /* ---------- wallpaper (pure CSS approximation of the autumn-forest art) ---------- */
+      .wallpaper {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(
+            ellipse 120% 100% at 50% 50%,
+            transparent 55%,
+            rgba(0, 0, 0, 0.38) 100%
+          ),
+          radial-gradient(
+            circle 3px at 88% 16%,
+            rgba(255, 145, 60, 0.85),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2.5px at 92% 28%,
+            rgba(255, 115, 45, 0.75),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 3px at 85% 40%,
+            rgba(255, 175, 85, 0.8),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2px at 96% 52%,
+            rgba(255, 125, 55, 0.65),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 3px at 88% 64%,
+            rgba(240, 95, 45, 0.7),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2.5px at 97% 76%,
+            rgba(255, 155, 75, 0.6),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2px at 83% 84%,
+            rgba(235, 85, 45, 0.55),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2.5px at 99.5% 38%,
+            rgba(255, 195, 115, 0.7),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2px at 81% 10%,
+            rgba(255, 165, 85, 0.55),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2px at 79% 55%,
+            rgba(255, 135, 65, 0.45),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2.5px at 4% 28%,
+            rgba(125, 185, 125, 0.35),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2px at 2% 52%,
+            rgba(125, 185, 125, 0.3),
+            transparent 65%
+          ),
+          radial-gradient(
+            circle 2.5px at 5% 74%,
+            rgba(115, 175, 115, 0.3),
+            transparent 65%
+          ),
+          radial-gradient(
+            ellipse 46% 58% at 100% 34%,
+            rgba(255, 112, 42, 0.55),
+            rgba(255, 80, 30, 0.22) 45%,
+            transparent 72%
+          ),
+          radial-gradient(
+            ellipse 34% 46% at 104% 76%,
+            rgba(255, 62, 32, 0.42),
+            transparent 70%
+          ),
+          radial-gradient(
+            ellipse 30% 42% at 97% 6%,
+            rgba(255, 152, 72, 0.45),
+            transparent 72%
+          ),
+          linear-gradient(
+            90deg,
+            transparent 30%,
+            rgba(212, 236, 236, 0.1) 35%,
+            rgba(238, 249, 249, 0.3) 39.5%,
+            rgba(212, 236, 236, 0.12) 44%,
+            transparent 50%
+          ),
+          radial-gradient(
+            ellipse 42% 52% at 42% 58%,
+            rgba(192, 217, 212, 0.15),
+            transparent 70%
+          ),
+          radial-gradient(
+            ellipse 48% 58% at 0% 100%,
+            rgba(4, 11, 13, 0.8),
+            transparent 62%
+          ),
+          linear-gradient(
+            115deg,
+            #0e2226 0%,
+            #123034 30%,
+            #1b3d38 48%,
+            #274236 58%,
+            #3d3423 78%,
+            #4a2c1c 100%
+          );
+      }
+      .noise {
+        position: absolute;
+        inset: 0;
+        opacity: 0.06;
+        pointer-events: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+
+      .clock {
+        position: absolute;
+        top: 13px;
+        right: 98px;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      }
+
+      /* ---------- favorites grid ---------- */
+      .fav-grid {
+        position: absolute;
+        top: 58px;
+        left: 0;
+        right: 0;
+        max-width: 900px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 24px;
+        row-gap: 26px;
+        justify-content: center;
+      }
+      .unit {
+        width: 130px;
+      }
+      .tile {
+        width: 130px;
+        height: 84px;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow:
+          0 8px 18px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+      }
+      .label {
+        margin-top: 9px;
+        text-align: center;
+        font-size: 12.5px;
+        color: #fff;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+        white-space: nowrap;
+      }
+      .lnk {
+        display: block;
+        color: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        transition: transform 0.12s ease;
+      }
+      .lnk:hover {
+        transform: translateY(-2px);
+      }
+      .lnk:active {
+        transform: translateY(0) scale(0.98);
+      }
+      .lnk:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.85);
+        outline-offset: 3px;
+        border-radius: 20px;
+      }
+
+      /* --- brand tiles --- */
+      .amz svg {
+        display: block;
+      }
+
+      .bk {
+        background: #003580;
+      }
+      .bk-txt {
+        color: #fff;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+
+      .yahoo {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1.05;
+      }
+      .yahoo .y1 {
+        font-size: 14px;
+        font-weight: 900;
+        color: #cc0000;
+        letter-spacing: -0.3px;
+      }
+      .yahoo .y2 {
+        font-size: 6.5px;
+        font-weight: 700;
+        color: #cc0000;
+        letter-spacing: 1.4px;
+        margin-top: 1px;
+      }
+
+      .rakuten {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .rt-wrap {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .rt-k {
+        font-size: 13px;
+        font-weight: 700;
+        color: #1a1a1a;
+      }
+      .rt-badge {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #bf0000;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        font-weight: 900;
+      }
+      .rt-ichiba {
+        font-size: 7px;
+        font-weight: 700;
+        letter-spacing: 2.4px;
+        color: #1a1a1a;
+        margin-top: 3px;
+      }
+
+      .infoseek {
+        display: flex;
+        align-items: baseline;
+        gap: 2px;
+      }
+      .rk-sm {
+        font-size: 8px;
+        font-weight: 700;
+        color: #bf0000;
+      }
+      .inf {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 13px;
+        font-weight: 700;
+        color: #111;
+      }
+      .news {
+        font-size: 12px;
+        font-weight: 800;
+        color: #111;
+        letter-spacing: 0.2px;
+        margin-left: 3px;
+      }
+
+      .ali {
+        background: linear-gradient(135deg, #ff3d3d, #ff7a00);
+        flex-direction: column;
+      }
+      .ae-top {
+        font-size: 8px;
+        font-weight: 700;
+        color: #fff;
+        align-self: flex-start;
+        margin: 8px 0 0 10px;
+      }
+      .ae-big {
+        font-size: 21px;
+        font-weight: 900;
+        color: #fff;
+        letter-spacing: -1px;
+      }
+      .cf {
+        position: absolute;
+        height: 3px;
+        border-radius: 2px;
+        transform: rotate(-24deg);
+      }
+      .cf1 {
+        width: 26px;
+        background: #ffe066;
+        top: 58%;
+        left: 30%;
+      }
+      .cf2 {
+        width: 22px;
+        background: #7fe3ff;
+        top: 68%;
+        left: 38%;
+      }
+      .cf3 {
+        width: 18px;
+        background: #ffd1e3;
+        top: 49%;
+        left: 44%;
+      }
+
+      .bang {
+        font-size: 15px;
+        font-weight: 800;
+      }
+      .bang .b1 {
+        color: #232f3e;
+      }
+      .bang .b2 {
+        color: #ff6b00;
+      }
+
+      .apex {
+        background: #ef007f;
+        gap: 6px;
+      }
+      .apex-a {
+        font-size: 15px;
+        font-weight: 900;
+        color: #fff;
+      }
+      .apex-t {
+        font-size: 7px;
+        font-weight: 800;
+        color: #fff;
+        letter-spacing: 0.5px;
+      }
+
+      .twtr {
+        background: #1da1f2;
+      }
+
+      .yok {
+        font-size: 15px;
+        font-weight: 800;
+        color: #1a1a1a;
+      }
+      .yok .bangmark {
+        color: #e60000;
+      }
+
+      .addsite {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+      }
+      .addsite .plus {
+        font-size: 30px;
+        font-weight: 200;
+        color: rgba(255, 255, 255, 0.9);
+      }
+
+      /* ---------- suggestions ---------- */
+      .sug {
+        position: absolute;
+        top: 364px;
+        left: 70px;
+        right: 70px;
+      }
+      .sug-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+      .sug-title {
+        font-size: 13.5px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.95);
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+      }
+      .gear {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.4);
+        background: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 255, 255, 0.8);
+        font-size: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .sug-row {
+        display: flex;
+        gap: 24px;
+        position: relative;
+      }
+      .sug-unit {
+        width: 128px;
+      }
+      .sug-tile {
+        width: 128px;
+        height: 74px;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow:
+          0 8px 18px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+      }
+      .sug-label {
+        margin-top: 8px;
+        text-align: center;
+        font-size: 11.5px;
+        color: #fff;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+        white-space: nowrap;
+      }
+      .chev {
+        position: absolute;
+        right: 22px;
+        top: 25px;
+        font-size: 22px;
+        color: rgba(255, 255, 255, 0.65);
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      }
+
+      /* --- google app icons --- */
+      .cal {
+        width: 44px;
+        height: 44px;
+        background: #fff;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      }
+      .cal-top {
+        height: 14px;
+        background: #1a73e8;
+        color: #fff;
+        font-size: 6px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .cal-num {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        font-weight: 700;
+        color: #5f6368;
+      }
+
+      .meet-bg {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: conic-gradient(
+          from 45deg,
+          #4285f4,
+          #fbbc04 25%,
+          #34a853 50%,
+          #ea4335 75%,
+          #4285f4
+        );
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage" id="stage">
+      <div class="wallpaper"></div>
+      <div class="noise"></div>
+      <div class="clock" id="clock">10:24</div>
+
+      <!-- ===================== favorites ===================== -->
+      <section class="fav-grid">
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://www.amazon.co.jp/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile amz">
+              <svg width="70" height="30" viewBox="0 0 70 30">
+                <text
+                  x="35"
+                  y="15"
+                  text-anchor="middle"
+                  font-family="Arial, Helvetica, sans-serif"
+                  font-size="16"
+                  font-weight="700"
+                  fill="#0f1111"
+                  letter-spacing="-0.5"
+                >
+                  amazon
+                </text>
+                <path
+                  d="M12 20 C 26 27.5, 44 27.5, 58 20"
+                  fill="none"
+                  stroke="#ff9900"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                />
+                <path d="M54.5 19.2 L60.8 19.8 L56.6 24.1 Z" fill="#ff9900" />
+              </svg>
+            </div>
+            <p class="label">Amazon</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://www.booking.com/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile bk"><span class="bk-txt">Booking.com</span></div>
+            <p class="label">Booking.com</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://www.yahoo.co.jp/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile yahoo">
+              <span class="y1">YAHOO!</span><span class="y2">JAPAN</span>
+            </div>
+            <p class="label">Yahoo!</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://www.rakuten.co.jp/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile rakuten">
+              <div class="rt-wrap">
+                <span class="rt-k">楽</span
+                ><span class="rt-badge">R</span
+                ><span class="rt-k">天</span>
+              </div>
+              <span class="rt-ichiba">ICHIBA</span>
+            </div>
+            <p class="label">楽天市場</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://search.infoseek.yahoo.co.jp/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile infoseek">
+              <span class="rk-sm">楽天</span><span class="inf">Infoseek</span>
+            </div>
+            <p class="label">楽天Infoseek</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://news.searchina.net/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile">
+              <div
+                style="
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  line-height: 1;
+                "
+              >
+                <span class="rk-sm">楽天</span>
+                <span style="display: flex; align-items: baseline"
+                  ><span class="inf" style="font-size: 11.5px">Infoseek</span
+                  ><span class="news">NEWS</span></span
+                >
+              </div>
+            </div>
+            <p class="label">楽天Infoseek NEWS</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://www.aliexpress.com/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile ali">
+              <span class="ae-top">AliExpress</span>
+              <span class="ae-big">11.11</span>
+              <i class="cf cf1"></i><i class="cf cf2"></i><i class="cf cf3"></i>
+            </div>
+            <p class="label">AliExpress</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://www.banggood.com/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile bang">
+              <span class="b1">Ban</span
+              ><span class="b2">gg</span
+              ><span class="b1">ood</span>
+            </div>
+            <p class="label">Banggood</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <!-- TODO: replace # with your Apex Football URL -->
+          <a class="lnk" href="#">
+            <div class="tile apex">
+              <span class="apex-a">A</span>
+              <svg width="15" height="15" viewBox="0 0 20 20">
+                <circle cx="10" cy="10" r="8.5" fill="#fff" />
+                <path d="M10 6.2l3.2 2.3-1.2 3.7H8l-1.2-3.7z" fill="#ef007f" />
+                <path
+                  d="M10 6.2V2.6M13.2 8.5l3.3-1.1M12 12.2l2 2.9M8 12.2l-2 2.9M6.8 8.5L3.5 7.4"
+                  stroke="#ef007f"
+                  stroke-width="1"
+                  fill="none"
+                />
+              </svg>
+              <span class="apex-t">APEX FOOTBALL</span>
+            </div>
+            <p class="label">Apex Football</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://twitter.com/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile twtr">
+              <svg width="28" height="28" viewBox="0 0 24 24">
+                <path
+                  fill="#fff"
+                  d="M23.953 4.57a10 10 0 0 1-2.825.775 4.958 4.958 0 0 0 2.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 0 0-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 0 0-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 0 1-2.228-.616v.06a4.923 4.923 0 0 0 3.946 4.827 4.996 4.996 0 0 1-2.212.085 4.936 4.936 0 0 0 4.604 3.417 9.867 9.867 0 0 1-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 0 0 7.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0 0 24 4.59z"
+                />
+              </svg>
+            </div>
+            <p class="label">Twitter</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <a
+            class="lnk"
+            href="https://auctions.yahoo.co.jp/"
+            target="_blank"
+            rel="noopener"
+          >
+            <div class="tile yok">
+              <span class="yok">ヤフオク<span class="bangmark">!</span></span>
+            </div>
+            <p class="label">ヤフオク!</p>
+          </a>
+        </div>
+
+        <div class="unit">
+          <div class="tile addsite"><span class="plus">+</span></div>
+          <p class="label">Add a site</p>
+        </div>
+      </section>
+
+      <!-- ===================== suggestions ===================== -->
+      <section class="sug">
+        <div class="sug-head">
+          <span class="sug-title">Suggestions</span>
+          <span class="gear">&#9881;</span>
+        </div>
+        <div class="sug-row">
+          <div class="sug-unit">
+            <a
+              class="lnk"
+              href="https://calendar.google.com/"
+              target="_blank"
+              rel="noopener"
+            >
+              <div class="sug-tile">
+                <div class="cal">
+                  <div class="cal-top" id="calMonth">NOV</div>
+                  <div class="cal-num" id="calDay">31</div>
+                </div>
+              </div>
+              <p class="sug-label">Google Calendar</p>
+            </a>
+          </div>
+
+          <div class="sug-unit">
+            <a
+              class="lnk"
+              href="https://drive.google.com/"
+              target="_blank"
+              rel="noopener"
+            >
+              <div class="sug-tile">
+                <svg width="44" height="44" viewBox="0 0 48 48">
+                  <polygon points="21,6 27,6 13,36 7,36" fill="#34a853" />
+                  <polygon points="29,6 35,6 21,36 15,36" fill="#ea4335" />
+                  <polygon points="4,36 40,36 37,43 7,43" fill="#1a73e8" />
+                </svg>
+              </div>
+              <p class="sug-label">Google Drive</p>
+            </a>
+          </div>
+
+          <div class="sug-unit">
+            <a
+              class="lnk"
+              href="https://translate.google.com/"
+              target="_blank"
+              rel="noopener"
+            >
+              <div class="sug-tile">
+                <div style="display: flex; align-items: center; gap: 4px">
+                  <span style="font-size: 19px; font-weight: 700; color: #4285f4"
+                    >文</span
+                  >
+                  <span style="font-size: 19px; font-weight: 700; color: #9aa0a6"
+                    >A</span
+                  >
+                </div>
+              </div>
+              <p class="sug-label">Google Translate</p>
+            </a>
+          </div>
+
+          <div class="sug-unit">
+            <a
+              class="lnk"
+              href="https://slides.google.com/"
+              target="_blank"
+              rel="noopener"
+            >
+              <div class="sug-tile">
+                <svg width="40" height="44" viewBox="0 0 40 44">
+                  <rect
+                    x="2"
+                    y="2"
+                    width="36"
+                    height="40"
+                    rx="5"
+                    fill="#f9ab00"
+                  />
+                  <rect x="8" y="14" width="24" height="4" rx="1.5" fill="#fff" />
+                  <rect x="8" y="22" width="18" height="4" rx="1.5" fill="#fff" />
+                </svg>
+              </div>
+              <p class="sug-label">Google Slides</p>
+            </a>
+          </div>
+
+          <div class="sug-unit">
+            <a
+              class="lnk"
+              href="https://sheets.google.com/"
+              target="_blank"
+              rel="noopener"
+            >
+              <div class="sug-tile">
+                <svg width="40" height="44" viewBox="0 0 40 44">
+                  <rect
+                    x="2"
+                    y="2"
+                    width="36"
+                    height="40"
+                    rx="5"
+                    fill="#0f9d58"
+                  />
+                  <path
+                    d="M8 14h24M8 21h24M8 28h24M16 8v28M26 8v28"
+                    stroke="#fff"
+                    stroke-width="1.6"
+                  />
+                </svg>
+              </div>
+              <p class="sug-label">Google Sheets</p>
+            </a>
+          </div>
+
+          <div class="sug-unit">
+            <a
+              class="lnk"
+              href="https://meet.google.com/"
+              target="_blank"
+              rel="noopener"
+            >
+              <div class="sug-tile">
+                <div class="meet-bg">
+                  <svg width="30" height="30" viewBox="0 0 48 48">
+                    <rect
+                      x="6"
+                      y="14"
+                      width="23"
+                      height="20"
+                      rx="4"
+                      fill="#fff"
+                    />
+                    <polygon points="30,19 40,13.5 40,34.5 30,29" fill="#fff" />
+                  </svg>
+                </div>
+              </div>
+              <p class="sug-label">Google Meet</p>
+            </a>
+          </div>
+
+          <span class="chev">&#8250;</span>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      // scale the fixed 1116x561 stage to fit the window (never upscale)
+      var stage = document.getElementById('stage');
+      function fit() {
+        var s = Math.min(window.innerWidth / 1116, window.innerHeight / 561, 1);
+        stage.style.transform = 'scale(' + s + ')';
+      }
+      window.addEventListener('resize', fit);
+      fit();
+
+      // live clock (top-right) + live month/day on the Calendar tile
+      var MONTHS = [
+        'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+        'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+      ];
+      function tick() {
+        var d = new Date();
+        document.getElementById('clock').textContent =
+          String(d.getHours()).padStart(2, '0') +
+          ':' +
+          String(d.getMinutes()).padStart(2, '0');
+        document.getElementById('calMonth').textContent = MONTHS[d.getMonth()];
+        document.getElementById('calDay').textContent = d.getDate();
+      }
+      tick();
+      setInterval(tick, 15000);
+    </script>
+  </body>
+</html>
