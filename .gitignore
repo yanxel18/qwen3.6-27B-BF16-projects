@@ -1,3 +1,13 @@
-.shots/node_modules/
+# OS noise
 Thumbs.db
 Desktop.ini
+
+# dependencies
+.shots/node_modules/
+vba-studio/node_modules/
+
+# Qwen Code session / worktree state
+.qwen/
+
+# temporary capture artifacts (probe frames, retry temps — not real screenshots)
+screenshots/_*.png

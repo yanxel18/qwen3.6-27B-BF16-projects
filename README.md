@@ -1,6 +1,6 @@
 # qwen-27B-test-apps
 
-**Six self-contained web experiences. Each one is a single HTML file — open it and it runs.**
+**Seven self-contained web experiences. Each one is a single HTML file — open it and it runs.**
 
 No build step. No `node_modules`. No backend. Just double-click, in modern browsers, on any OS.
 
@@ -14,6 +14,7 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 |---|---|---|---|
 | [Nova OS](#1-nova-os--pocket-operating-system) | Simulated smartphone OS with 11 built-in apps | `nova-os.html` | only for Rail Rush's 3D engine (has CDN fallback) |
 | [Rail Rush 3D](#2-rail-rush-3d--subway-rush) | 3D endless subway runner | `subway-rush.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
+| [Drop Hero](#7-drop-hero--neon-tetris) | 3D neon Tetris in a Guitar-Hero-style arena | `drop-hero.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
 | [Firewall: Circuit Defense](#3-firewall--circuit-defense) | Tower defense on 8 rotating circuits | `firewall.html` | no — fully offline |
 | [Space Impact](#4-space-impact) | Nokia-3310-style LCD space shooter | `space-impact.html` | no — fully offline |
 | [Safari Start Page](#5-safari-start-page) | Pixel-faithful browser start page | `safari-start-page.html` | no — fully offline |
@@ -34,6 +35,10 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 <td align="center"><img src="screenshots/safari-start-page.png" width="150" alt="Safari start page"><br><b>Safari Start Page</b><br><sub>autumn, but make it CSS</sub></td>
 <td align="center"><img src="screenshots/minecraft-play.png" width="150" alt="Voxelcraft voxel sandbox"><br><b>Voxelcraft</b><br><sub>a voxel sandbox</sub></td>
 </tr>
+<tr>
+<td align="center"><img src="screenshots/drop-hero-play.png" width="150" alt="Drop Hero neon Tetris"><br><b>Drop Hero</b><br><sub>neon Tetris arena</sub></td>
+<td></td>
+</tr>
 </table>
 
 ---
@@ -43,6 +48,7 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 ```
 open nova-os.html          ← best entry point: every other game lives inside it too
 open subway-rush.html
+open drop-hero.html
 open firewall.html
 open space-impact.html
 open safari-start-page.html
@@ -60,9 +66,9 @@ The collection also ships with its own marketing page: one HTML file that tours 
 
 <img src="screenshots/pitch-hero.png" width="680" alt="Pitch page hero: headline, stats and the Nova OS device">
 
-The lineup strip — five apps, five cards, one accent color each:
+The lineup strip — seven apps, seven cards, one accent color each:
 
-<img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the five apps">
+<img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the seven apps">
 
 …then the deep dives, starting with the 3D runner:
 
@@ -304,6 +310,54 @@ Touch: drag anywhere to fly (the ship hovers above your finger), hold to fire, t
 
 ---
 
+## 7. Drop Hero — neon Tetris
+
+`drop-hero.html` — classic 10×20 Tetris in a **Guitar-Hero-style neon arena**, in one file (three.js from CDN). Pieces fall down a glass well that sits on a **scrolling neon highway**; the lock line at the base pulses with the beat, and every visual in the arena — hit light, floor lines, stage tubes, block glow — breathes with the music. When a row fills and clears, it **detonates — bigger the more rows**: 1 line pops, 2 lines burst with fire, 3+ is a full explosion (rising fire embers, a fireball at every cleared row, triple shockwave rings, screen shake, flash and a slow-motion hit). A **chibi My-Melody-style mascot** (pink bonnet, long pink hood ears, blush) stands beside the well and reacts to everything — cheering, sliding, exploding. Her **Kuromi-style friend** (dark jester hood, white rabbit ears, little smirk) **slides in from the side of the stage from level 1** so Melody never plays alone — and she waves when you pull off a **TETRIS**. **Click or tap either mascot** and she does a random cute reaction, weighted by where you poke her: head → head-bop, face → shy hands-to-face with a blush flare, tummy → belly rub (with a little *boop* sound).
+
+**The music is real music.** A fully synthesized ~120 BPM loop (kick, snare, hats, sawtooth bass, delay-drenched arp) is scheduled sample-accurately with Web Audio and plays under the whole stage. The song gets a little faster as you level up.
+
+**Juicy scoring.** Line clears pop Guitar-Hero-style judgments — `GOOD · GREAT · EXCELLENT · TETRIS!` — and build a **combo**; every 8 combo raises the score **multiplier up to MAX**.
+
+**Everything else is faithful Tetris.** 7-bag randomizer, wall-kick rotation, ghost piece, hold, hard drop with light trails, lock delay with move resets, and a 3-piece next queue.
+
+**Menu.**
+
+<img src="screenshots/drop-hero-menu.png" width="680" alt="Drop Hero menu">
+
+**On the highway** — judgment popup mid-clear:
+
+<img src="screenshots/drop-hero-play.png" width="680" alt="Drop Hero gameplay">
+
+**The front-row pair.** A level-1 frame with both mascots on stage:
+
+<img src="screenshots/drop-hero-level1-duo.png" width="680" alt="Drop Hero: the My-Melody-style and Kuromi-style mascots flanking the well">
+
+**Paused** — the pause screen stays see-through, so the arena (and the mascots) show behind the word:
+
+<img src="screenshots/drop-hero-paused.png" width="680" alt="Drop Hero paused with the arena visible behind the overlay">
+
+**Encore.** Game over with score, lines, level and max combo — plus ★ NEW BEST ★. `R` restarts.
+
+<img src="screenshots/drop-hero-over.png" width="680" alt="Drop Hero game over">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `←` `→` | move |
+| `↓` | soft drop |
+| `↑` / `X` · `Z` | rotate CW · CCW |
+| `Space` | hard drop |
+| `C` / `Shift` | hold |
+| `P` / `Esc` | pause |
+| `M` | mute (remembered) |
+| `R` | restart (game over) |
+| click a mascot | random cute reaction — head-bop, shy blush or belly rub |
+
+Touch: tap to rotate, swipe left/right to move, swipe down to hard drop, swipe up to hold, tap a mascot to poke her. If the CDN is unreachable you get the same clear "CDN ERROR" screen as Rail Rush.
+
+---
+
 ## Developer notes
 
 ### Repo layout
@@ -312,6 +366,7 @@ Touch: drag anywhere to fly (the ship hovers above your finger), hold to fire, t
 ├── index.html              # single-file marketing tour of the collection
 ├── nova-os.html            # the pocket OS (embeds the three games)
 ├── subway-rush.html        # Rail Rush 3D — source of truth
+├── drop-hero.html          # Drop Hero — neon Tetris arena, source of truth
 ├── firewall.html           # Firewall — source of truth
 ├── space-impact.html       # Space Impact — source of truth
 ├── safari-start-page.html  # Safari start page
@@ -321,17 +376,22 @@ Touch: drag anywhere to fly (the ship hovers above your finger), hold to fire, t
 ├── .si-sync.js             # mirrors space-impact.html → tpl-space  in nova-os.html
 ├── .subway-sync.js         # mirrors subway-rush.html → tpl-subway in nova-os.html
 ├── .subway-sheet.js        # extracts Jake's rig into a 3-view model sheet HTML
-└── .shots/                 # screenshot tooling (puppeteer-core)
+└── .shots/                 # screenshot & test tooling (puppeteer-core, pngjs);
+                            # check-drop-hero.js = 33-check Drop Hero smoke test
+                            # (+ visual/pitch checks), shot-*.js = capture scripts,
+                            # verify-melody.js = pixel-level mascot likeness check
 ```
 
 **Sync convention:** the standalone game files are the source of truth. Nova OS carries each game as an inline `<script type="text/html">` template that it restores at load time into a srcdoc iframe. Internal `</script>` tags are stored as the token `__NOVA_SCRIPT_END__` so the template stays parseable (Rail Rush loads three.js from a CDN, so it has two). After editing a game, run e.g. `node .fw-sync.js` to mirror it into `nova-os.html` — the scripts include sanity checks that fail loudly on unexpected structure.
 
 **Screenshots:** `cd .shots && npm i`, then `npm run shot` walks every app and screen in headless Chrome and writes the PNGs here; `node verify.js` re-checks them (pixel stats + targeted color checks + DOM assertions). Every capture asserts the on-screen state it claims, so a misnamed screenshot fails loudly instead of shipping.
 
+**Drop Hero checks:** `node .shots/check-drop-hero.js` runs the 33-check headless smoke test — gameplay logic, render-state assertions (locked blocks must be *visible*, not just in the board array), mascot moods, Kuromi's level-1 slide-in, and poke reactions via real mouse clicks — and re-captures the menu/play/over shots. `node .shots/check-drop-hero-visual.js` pixel-probes those captures, `node .shots/verify-melody.js` verifies the mascot likeness feature-by-feature (hood, rim, ears, eyes, blush), and `node .shots/check-index.js` does the equivalent tour of the pitch page (lightbox, reveals, image decode).
+
 ### Engineering traits across the set
 
 - **Single-file everything** — one HTML per app (and the pitch page); CSS and JS inline; no frameworks.
-- **Offline-first** — nothing calls the network except Rail Rush's three.js CDN (with an automatic fallback CDN and an explicit error screen).
+- **Offline-first** — nothing calls the network except the three.js CDN load for the 3D apps (Rail Rush, Drop Hero, Voxelcraft), each with an automatic fallback CDN and an explicit error screen.
 - **Persistent** — scores, notes, events, weather-city, mute, wallpaper and settings survive reloads via `localStorage`, all behind safe try/catch wrappers.
 - **Keyboard & touch** — every app is playable without a mouse; every mouse action has a touch equivalent.
 - **Respectful of preferences** — `prefers-reduced-motion` is honored (overridable in Nova OS Settings), focus rings and ARIA labels throughout, `aria-live` where it matters.
