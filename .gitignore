@@ -4,7 +4,9 @@ Desktop.ini
 
 # dependencies
 .shots/node_modules/
-vba-studio/node_modules/
+
+# standalone repo (jt0191340/vba-studio on the corporate Gitea)
+vba-studio/
 
 # Qwen Code session / worktree state
 .qwen/

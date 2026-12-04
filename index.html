@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Apps — five single-file web experiences</title>
-<meta name="description" content="A collection of self-contained web apps and games. Each one is a single HTML file — open it and it runs. Nova OS, Rail Rush 3D, Firewall, Space Impact and a Safari start page.">
+<title>Nova Apps — nine single-file web experiences</title>
+<meta name="description" content="A collection of self-contained web apps and games. Each one is a single HTML file — open it and it runs. Nova OS, Rail Rush 3D, Firewall, Space Impact, a Safari start page, Voxelcraft, a floating pagoda island with a fluffy white-maned dragon, and a four-seasons floating minka inn diorama.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l6.8 21.2L60 32l-21.2 6.8L32 60l-6.8-21.2L4 32l21.2-6.8z' fill='%237c3aed'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -352,6 +352,8 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
       <a href="#space">Space Impact</a>
       <a href="#safari">Safari</a>
       <a href="#voxel">Voxelcraft</a>
+      <a href="#pagoda">Pagoda</a>
+      <a href="#minka">Minka</a>
       <a href="#run">Run it</a>
     </nav>
   </div>
@@ -364,16 +366,16 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
   <div class="container hero-grid">
     <div>
       <p class="eyebrow">Single file · Zero build · Offline-first</p>
-      <h1 id="hero-h">Seven apps.<br>Seven HTML files.<br><span class="grad">Zero dependencies.</span></h1>
-      <p class="lede">A collection of self-contained web experiences — a <b>pocket operating system</b>, a <b>3D subway runner</b>, a <b>neon 3D Tetris arena</b>, a <b>circuit-defense tower game</b>, an <b>84-pixel space shooter</b>, a pixel-faithful <b>start page</b>, and a fully procedural <b>voxel sandbox</b>. Double-click any file and it just runs. No build step, no <code>node_modules</code>, no backend.</p>
+      <h1 id="hero-h">Nine apps.<br>Nine HTML files.<br><span class="grad">Zero dependencies.</span></h1>
+      <p class="lede">A collection of self-contained web experiences — a <b>pocket operating system</b>, a <b>3D subway runner</b>, a <b>neon 3D Tetris arena</b>, a <b>circuit-defense tower game</b>, an <b>84-pixel space shooter</b>, a pixel-faithful <b>start page</b>, a fully procedural <b>voxel sandbox</b>, a <b>floating pagoda island</b> with a fluffy white-maned dragon, and a <b>four-seasons minka inn</b> diorama on a floating island. Double-click any file and it just runs. No build step, no <code>node_modules</code>, no backend.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#lineup">Take the tour</a>
         <a class="btn btn-ghost" href="#run">How to run</a>
       </div>
       <ul class="stats" role="list">
-        <li><i aria-hidden="true"></i><span><b>7</b> apps</span></li>
+        <li><i aria-hidden="true"></i><span><b>9</b> apps</span></li>
         <li><i aria-hidden="true"></i><span><b>11</b> built into Nova OS</span></li>
-        <li><i aria-hidden="true"></i><span><b>42</b> verified screenshots</span></li>
+        <li><i aria-hidden="true"></i><span><b>53</b> verified screenshots</span></li>
         <li><i aria-hidden="true"></i><span><b>0</b> dependencies</span></li>
       </ul>
     </div>
@@ -435,6 +437,18 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
         <span class="tile"><img src="screenshots/minecraft-play.png" width="1280" height="720" alt="Voxelcraft voxel sandbox gameplay" loading="lazy"></span>
         <h3>Voxelcraft</h3>
         <p>A procedural voxel sandbox — terrain, crafting &amp; mobs</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#pagoda" style="--acc:#eab308">
+        <span class="tile"><img src="screenshots/dragon-wide.png" width="960" height="720" alt="Fluffy white-maned dragon with bronze scales circling a floating island" loading="lazy"></span>
+        <h3>Floating Pagoda</h3>
+        <p>A dusk island with a Chureito Pagoda — and a fluffy dragon</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#minka" style="--acc:#f472b6">
+        <span class="tile"><img src="screenshots/minka-estate-spring.png" width="1280" height="800" alt="A floating island minka inn diorama in spring with cherry blossoms and a lantern-lit courtyard" loading="lazy"></span>
+        <h3>Minka Estate</h3>
+        <p>A floating-island minka inn that lives through all four seasons</p>
         <span class="go">Open tour →</span>
       </a>
     </div>
@@ -716,6 +730,89 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
   </div>
 </section>
 
+<!-- ================= 08 floating pagoda ================= -->
+<section class="section" id="pagoda" aria-labelledby="pg-h" style="--acc:#eab308">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">08 · The dusk flight</p>
+      <h2 class="h2" id="pg-h">Floating Pagoda</h2>
+      <p class="sub">A <b>Chureito Pagoda on a floating island at dusk</b> — cherry blossoms, swaying wind chimes, falling petals, drifting clouds and a live performance HUD — while a <b>fluffy white-maned ryu dragon</b> with bronze scales circles the island on an endless orbit. Every fur strand, scale, roof tile and petal is drawn in code: no textures, no models, no audio files. The dragon alone flies at around <b>233,000 triangles</b>, and it's wingless, like the dragons of the old paintings.</p>
+    </div>
+
+    <figure class="shot rv" style="margin-bottom:24px">
+      <button class="shot-frame" type="button"><img src="screenshots/floating-pagoda.png" width="1280" height="800" alt="Floating island with a Chureito Pagoda and cherry blossoms at dusk, HUD showing FPS and resolution" loading="lazy"></button>
+      <figcaption><b>The scene.</b> The island bobs gently at dusk while the dragon circles high above — cherry trees, the five-tier pagoda, and a HUD that tracks FPS, resolution and draw calls live.</figcaption>
+    </figure>
+
+    <figure class="shot rv" style="margin-bottom:24px">
+      <button class="shot-frame" type="button"><img src="screenshots/dragon-wide.png" width="960" height="720" alt="Full body of a slim dragon with a long white mane flowing along its neck, back and tail over bronze scales" loading="lazy"></button>
+      <figcaption><b>The mane.</b> 2,600 instanced fur cones flow along the neck, back and tail with the wind — layered over staggered bronze scales drawn as a procedural canvas texture. The body runs long and slim, many times the length of its head.</figcaption>
+    </figure>
+
+    <div class="duo" style="margin-bottom:0">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/dragon-head.png" width="960" height="720" alt="Close-up of the dragon's roaring head with white fur, bronze scales, gold holed cheek plates and glowing amber eyes" loading="lazy"></button>
+        <figcaption><b>The head.</b> A wide roaring jaw, gold holed cheek plates, branching antler horns, cream whiskers and glowing amber eyes — the cream fangs read against a dark throat so the roar holds even at dusk.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/floating-pagoda-2.png" width="1280" height="800" alt="The floating pagoda island from the same dusk view a moment later, petals mid-drift" loading="lazy"></button>
+        <figcaption><b>A moment later.</b> Same orbit, one beat later — the island has bobbed, the petals have drifted, the chimes have swung. Nothing on this island ever stands still.</figcaption>
+      </figure>
+    </div>
+
+    <div class="keys rv" style="margin-top:40px">
+      <span class="key"><kbd>drag</kbd> orbit the island</span>
+      <span class="key"><kbd>wheel</kbd> zoom in past the blossoms</span>
+      <span class="key"><kbd>right-drag</kbd> pan</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 09 minka estate ================= -->
+<section class="section" id="minka" aria-labelledby="mk-h" style="--acc:#f472b6">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">09 · The four seasons</p>
+      <h2 class="h2" id="mk-h">Minka Estate</h2>
+      <p class="sub">A <b>Japanese minka inn on a floating island</b>, rendered as a true-isometric diorama — a lantern-lit courtyard, a stone bridge over a koi pond, a torii-gate island drifting nearby, and a big cherry tree at the heart of it. The estate <b>lives through all four seasons</b>: spring blossoms, summer green, autumn leaves drifting down, and a soft winter snow. Every tile, leaf, petal, stone and lantern is drawn in code — no textures, no models, no image files.</p>
+    </div>
+
+    <figure class="shot rv" style="margin-bottom:24px">
+      <button class="shot-frame" type="button"><img src="screenshots/minka-estate-spring.png" width="1280" height="800" alt="The minka estate in spring — a floating island with a lantern-lit inn, a cherry tree in full blossom, a koi pond and a torii-gate island" loading="lazy"></button>
+      <figcaption><b>Spring.</b> The estate at golden hour — cherry blossoms over the courtyard, warm lantern light in the windows, and a koi pond under a stone bridge. The default season.</figcaption>
+    </figure>
+
+    <div class="duo" style="margin-bottom:24px">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/minka-estate-summer.png" width="1280" height="800" alt="The minka estate in summer — deep green grass, a full green canopy and wildflowers" loading="lazy"></button>
+        <figcaption><b>Summer.</b> The grass turns deep green, the cherry canopy fills in, and wildflowers dot the banks.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/minka-estate-autumn.png" width="1280" height="800" alt="The minka estate in autumn — orange and red foliage on the tree and the ground, with leaves drifting down" loading="lazy"></button>
+        <figcaption><b>Autumn.</b> The tree and the ground turn to orange, gold and rust, and real leaves drift down in a warm breeze.</figcaption>
+      </figure>
+    </div>
+
+    <div class="duo" style="margin-bottom:0">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/minka-estate-winter.png" width="1280" height="800" alt="The minka estate in winter — snow on the roof, the ground, the branches and the satellite islands" loading="lazy"></button>
+        <figcaption><b>Winter.</b> A soft snow settles on the roof, the ground, the bare branches and the far islands — cool light, no harsh glare.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/minka-estate-autumn-tree.png" width="1280" height="800" alt="Close-up of the cherry tree in autumn with flat orange and red leaves" loading="lazy"></button>
+        <figcaption><b>The canopy.</b> Hundreds of flat, individually-tinted leaves make up the crown — real leaf geometry, not blobby foliage.</figcaption>
+      </figure>
+    </div>
+
+    <div class="keys rv" style="margin-top:40px">
+      <span class="key"><kbd>drag</kbd> orbit the island</span>
+      <span class="key"><kbd>wheel</kbd> zoom in</span>
+      <span class="key"><kbd>right-drag</kbd> pan</span>
+      <span class="key"><kbd>1</kbd>–<kbd>4</kbd> switch the season</span>
+    </div>
+  </div>
+</section>
+
 <!-- ================= why ================= -->
 <section class="section" id="why" aria-labelledby="why-h">
   <div class="container">
@@ -733,7 +830,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
       <div class="wcard rv">
         <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></span>
         <h3>Offline-first</h3>
-        <p>Nothing phones home. The three 3D apps (Rail Rush, Drop Hero, Voxelcraft) fetch three.js from a CDN with an automatic fallback and a polite error screen — everything else runs with no network at all.</p>
+        <p>Nothing phones home. The five 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate) fetch three.js from a CDN with an automatic fallback and a polite error screen — everything else runs with no network at all.</p>
       </div>
       <div class="wcard rv">
         <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>
@@ -781,6 +878,8 @@ open <b>firewall.html</b>         <span class="c">← tower defense</span>
 open <b>space-impact.html</b>     <span class="c">← LCD shooter</span>
 open <b>safari-start-page.html</b> <span class="c">← the start page</span>
 open <b>minecraft\index.html</b>  <span class="c">← the voxel sandbox</span>
+open <b>floating-pagoda.html</b>  <span class="c">← the floating island + the dragon</span>
+open <b>minka-estate.html</b>     <span class="c">← the four-seasons minka inn</span>
 open <b>index.html</b>            <span class="c">← this tour</span></pre>
     </div>
     <p class="run-note rv">Prefer URLs? Any static server works — <code>npx serve</code>, <code>python -m http.server</code> — then point your browser at it. High scores and settings persist per browser.</p>
@@ -850,7 +949,7 @@ open <b>index.html</b>            <span class="c">← this tour</span></pre>
         }
       });
     }, { rootMargin: '-40% 0px -55% 0px' });
-    ['nova', 'rail', 'drop', 'firewall', 'space', 'safari', 'voxel', 'run'].forEach(function (id) {
+    ['nova', 'rail', 'drop', 'firewall', 'space', 'safari', 'voxel', 'pagoda', 'minka', 'run'].forEach(function (id) {
       var s = document.getElementById(id);
       if (s) nio.observe(s);
     });

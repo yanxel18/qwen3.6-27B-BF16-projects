@@ -1,6 +1,6 @@
 # qwen-27B-test-apps
 
-**Seven self-contained web experiences. Each one is a single HTML file — open it and it runs.**
+**Nine self-contained web experiences. Each one is a single HTML file — open it and it runs.**
 
 No build step. No `node_modules`. No backend. Just double-click, in modern browsers, on any OS.
 
@@ -19,6 +19,8 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 | [Space Impact](#4-space-impact) | Nokia-3310-style LCD space shooter | `space-impact.html` | no — fully offline |
 | [Safari Start Page](#5-safari-start-page) | Pixel-faithful browser start page | `safari-start-page.html` | no — fully offline |
 | [Voxelcraft](#6-voxelcraft--voxel-sandbox) | Minecraft-style 3D voxel sandbox | `minecraft/index.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
+| [Floating Pagoda](#8-floating-pagoda--the-dusk-flight) | Floating island at dusk with a fluffy white-maned dragon | `floating-pagoda.html` | yes — three.js from CDN (jsDelivr import map, polite CDN-error screen) |
+| [Minka Estate](#9-minka-estate--the-four-seasons) | Floating-island minka inn diorama that lives through all four seasons | `minka-estate.html` | yes — three.js from CDN (jsDelivr import map, polite CDN-error screen) |
 
 **Also:** [`index.html`](index.html) — a single-file marketing page for this collection (open it for a visual tour of every screen).
 
@@ -37,7 +39,8 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 </tr>
 <tr>
 <td align="center"><img src="screenshots/drop-hero-play.png" width="150" alt="Drop Hero neon Tetris"><br><b>Drop Hero</b><br><sub>neon Tetris arena</sub></td>
-<td></td>
+<td align="center"><img src="screenshots/floating-pagoda.png" width="150" alt="Floating Pagoda at dusk"><br><b>Floating Pagoda</b><br><sub>the island + the dragon</sub></td>
+<td align="center"><img src="screenshots/minka-estate-spring.png" width="150" alt="Minka Estate in spring"><br><b>Minka Estate</b><br><sub>the four seasons</sub></td>
 </tr>
 </table>
 
@@ -53,6 +56,8 @@ open firewall.html
 open space-impact.html
 open safari-start-page.html
 open minecraft\index.html  ← the 3D voxel sandbox
+open floating-pagoda.html  ← the floating island + the dragon
+open minka-estate.html     ← the four-seasons minka inn
 open index.html            ← the marketing tour of everything above
 ```
 
@@ -66,9 +71,9 @@ The collection also ships with its own marketing page: one HTML file that tours 
 
 <img src="screenshots/pitch-hero.png" width="680" alt="Pitch page hero: headline, stats and the Nova OS device">
 
-The lineup strip — seven apps, seven cards, one accent color each:
+The lineup strip — nine apps, nine cards, one accent color each:
 
-<img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the seven apps">
+<img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the nine apps">
 
 …then the deep dives, starting with the 3D runner:
 
@@ -358,6 +363,72 @@ Touch: tap to rotate, swipe left/right to move, swipe down to hard drop, swipe u
 
 ---
 
+## 8. Floating Pagoda — the dusk flight
+
+`floating-pagoda.html` — a **five-storied Chureito Pagoda on a floating island at dusk**, in one file (three.js via a jsDelivr import map). Concave tiled roofs with upturned eaves, a proper sōrin (nine rings, lotus, glowing jewel), vermilion beam bands, cherry trees in bloom, swaying wind chimes, falling petals, drifting clouds, Mt. Fuji on the horizon, gently bobbing islets — and a live HUD tracking FPS, resolution, draw calls and triangles.
+
+The headliner is the **dragon**: a slim, wingless East Asian *ryū* circling the island on an endless orbit. It wears a **fluffy white mane** — 2,600 instanced fur cones flowing along the neck, back and tail with the wind — over **staggered bronze scales** drawn as a procedural canvas texture. The head has gold holed cheek plates, branching antler horns, cream whiskers, glowing amber eyes and a wide roaring jaw (a dark throat so the fangs read against the dusk sky). No red anywhere on the dragon — bronze, gold, cream and white only. The whole scene runs at around **242,000 triangles**, all generated in code: no textures, models or audio files.
+
+**The scene.**
+
+<img src="screenshots/floating-pagoda.png" width="680" alt="Floating Pagoda — the island at dusk">
+
+**The mane.**
+
+<img src="screenshots/dragon-wide.png" width="680" alt="The dragon's fluffy white mane along the body">
+
+**The head.**
+
+<img src="screenshots/dragon-head.png" width="680" alt="Close-up of the dragon's roaring head">
+
+**Controls**
+
+| Input | Action |
+|---|---|
+| `drag` | orbit the island |
+| `wheel` | zoom in past the blossoms |
+| `right-drag` | pan |
+
+---
+
+## 9. Minka Estate — the four seasons
+
+`minka-estate.html` — a **Japanese minka inn on a floating island**, rendered as a **true-isometric diorama** in one file (three.js via a jsDelivr import map). A lantern-lit courtyard with warm windows, a stone bridge over a koi pond, scattered rocks and lanterns, a torii-gate island drifting nearby, and a big cherry tree at the heart of the scene. The whole estate **lives through all four seasons** — switch them with the HUD buttons or keys `1`–`4`:
+
+- **Spring** — cherry blossoms over the courtyard, warm golden-hour light, a koi pond under the stone bridge.
+- **Summer** — deep green grass, a full green canopy, wildflowers along the banks.
+- **Autumn** — the tree and the ground turn to orange, gold and rust, with real flat leaves drifting down in a warm breeze.
+- **Winter** — a soft snow settles on the roof, the ground, the bare branches and the far islands, in cool light with no harsh glare.
+
+Every tile, leaf, petal, stone and lantern is drawn in code — pure 3D geometry and procedural canvas textures, no image files.
+
+**Spring.**
+
+<img src="screenshots/minka-estate-spring.png" width="680" alt="Minka Estate in spring">
+
+**Autumn.**
+
+<img src="screenshots/minka-estate-autumn.png" width="680" alt="Minka Estate in autumn">
+
+**Winter.**
+
+<img src="screenshots/minka-estate-winter.png" width="680" alt="Minka Estate in winter">
+
+**The canopy in close-up.**
+
+<img src="screenshots/minka-estate-autumn-tree.png" width="680" alt="Close-up of the cherry tree's autumn canopy">
+
+**Controls**
+
+| Input | Action |
+|---|---|
+| `drag` | orbit the island |
+| `wheel` | zoom in |
+| `right-drag` | pan |
+| `1`–`4` | switch the season |
+
+---
+
 ## Developer notes
 
 ### Repo layout
@@ -371,6 +442,8 @@ Touch: tap to rotate, swipe left/right to move, swipe down to hard drop, swipe u
 ├── space-impact.html       # Space Impact — source of truth
 ├── safari-start-page.html  # Safari start page
 ├── minecraft/index.html    # Voxelcraft — the 3D voxel sandbox
+├── floating-pagoda.html    # Floating Pagoda — floating island + fluffy dragon
+├── minka-estate.html       # Minka Estate — four-seasons floating-island inn diorama
 ├── screenshots/            # README & pitch imagery
 ├── .fw-sync.js             # mirrors firewall.html  → tpl-firewall in nova-os.html
 ├── .si-sync.js             # mirrors space-impact.html → tpl-space  in nova-os.html
@@ -379,19 +452,21 @@ Touch: tap to rotate, swipe left/right to move, swipe down to hard drop, swipe u
 └── .shots/                 # screenshot & test tooling (puppeteer-core, pngjs);
                             # check-drop-hero.js = 33-check Drop Hero smoke test
                             # (+ visual/pitch checks), shot-*.js = capture scripts,
-                            # verify-melody.js = pixel-level mascot likeness check
+                            # verify-melody.js = pixel-level mascot likeness check,
+                            # check-floating-pagoda.js = 11-check pagoda smoke test,
+                            # check-minka-estate.js = minka estate season smoke test
 ```
 
 **Sync convention:** the standalone game files are the source of truth. Nova OS carries each game as an inline `<script type="text/html">` template that it restores at load time into a srcdoc iframe. Internal `</script>` tags are stored as the token `__NOVA_SCRIPT_END__` so the template stays parseable (Rail Rush loads three.js from a CDN, so it has two). After editing a game, run e.g. `node .fw-sync.js` to mirror it into `nova-os.html` — the scripts include sanity checks that fail loudly on unexpected structure.
 
 **Screenshots:** `cd .shots && npm i`, then `npm run shot` walks every app and screen in headless Chrome and writes the PNGs here; `node verify.js` re-checks them (pixel stats + targeted color checks + DOM assertions). Every capture asserts the on-screen state it claims, so a misnamed screenshot fails loudly instead of shipping.
 
-**Drop Hero checks:** `node .shots/check-drop-hero.js` runs the 33-check headless smoke test — gameplay logic, render-state assertions (locked blocks must be *visible*, not just in the board array), mascot moods, Kuromi's level-1 slide-in, and poke reactions via real mouse clicks — and re-captures the menu/play/over shots. `node .shots/check-drop-hero-visual.js` pixel-probes those captures, `node .shots/verify-melody.js` verifies the mascot likeness feature-by-feature (hood, rim, ears, eyes, blush), and `node .shots/check-index.js` does the equivalent tour of the pitch page (lightbox, reveals, image decode).
+**Drop Hero checks:** `node .shots/check-drop-hero.js` runs the 33-check headless smoke test — gameplay logic, render-state assertions (locked blocks must be *visible*, not just in the board array), mascot moods, Kuromi's level-1 slide-in, and poke reactions via real mouse clicks — and re-captures the menu/play/over shots. `node .shots/check-drop-hero-visual.js` pixel-probes those captures, `node .shots/verify-melody.js` verifies the mascot likeness feature-by-feature (hood, rim, ears, eyes, blush), and `node .shots/check-index.js` does the equivalent tour of the pitch page (lightbox, reveals, image decode) and re-captures the `pitch-*.png` README shots. `node .shots/check-floating-pagoda.js` runs the 11-check headless smoke test of the pagoda scene (render loop, island bob, petal spread, dusk-frame content) and re-captures both island shots; `node .shots/dragon-headshot.js` captures the frozen-dragon head/wide shots with DOM-churn + content verification.
 
 ### Engineering traits across the set
 
 - **Single-file everything** — one HTML per app (and the pitch page); CSS and JS inline; no frameworks.
-- **Offline-first** — nothing calls the network except the three.js CDN load for the 3D apps (Rail Rush, Drop Hero, Voxelcraft), each with an automatic fallback CDN and an explicit error screen.
+- **Offline-first** — nothing calls the network except the three.js CDN load for the five 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate), each with an explicit CDN-error screen (the first three also try a fallback CDN).
 - **Persistent** — scores, notes, events, weather-city, mute, wallpaper and settings survive reloads via `localStorage`, all behind safe try/catch wrappers.
 - **Keyboard & touch** — every app is playable without a mouse; every mouse action has a touch equivalent.
 - **Respectful of preferences** — `prefers-reduced-motion` is honored (overridable in Nova OS Settings), focus rings and ARIA labels throughout, `aria-live` where it matters.

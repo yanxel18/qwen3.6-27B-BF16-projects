@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>浮遊する古民家 — Minka Estate Diorama</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d1e21; }
+  canvas { display: block; }
+  #hud {
+    position: fixed; top: 20px; left: 24px; pointer-events: none;
+    color: rgba(245, 240, 232, 0.92);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", "Segoe UI", sans-serif;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.65);
+    user-select: none;
+  }
+  #hud h1 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: 6px; }
+  #hud p { margin: 6px 0 0; font-size: 11px; letter-spacing: 2px; opacity: 0.72; }
+  #hud #stats {
+    margin-top: 12px;
+    font-family: Consolas, "SF Mono", Menlo, monospace;
+    font-size: 11px; letter-spacing: 0.5px; opacity: 0.85;
+  }
+  #season { margin-top: 14px; display: flex; gap: 6px; align-items: center; pointer-events: auto; }
+  #season .season-label { font-size: 10px; letter-spacing: 2px; opacity: 0.7; margin-right: 4px; }
+  #season .season-label b { color: #d9a13c; font-weight: 600; letter-spacing: 1px; }
+  #season button {
+    pointer-events: auto; cursor: pointer;
+    font-family: inherit; font-size: 13px; letter-spacing: 1px; line-height: 1;
+    color: rgba(245, 240, 232, 0.85);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 7px; padding: 6px 11px;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.1s ease;
+  }
+  #season button:hover { background: rgba(255, 255, 255, 0.15); }
+  #season button:active { transform: translateY(1px); }
+  #season button.active { background: rgba(217, 161, 60, 0.3); border-color: rgba(217, 161, 60, 0.75); color: #fff; }
+  #season button:focus-visible { outline: 2px solid #d9a13c; outline-offset: 2px; }
+  #fade {
+    position: fixed; inset: 0; background: #1d1e21; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(235, 228, 216, 0.8); font-size: 13px; letter-spacing: 4px;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    transition: opacity 0.9s ease;
+  }
+  #cdn-error {
+    position: fixed; inset: 0; z-index: 20; background: #1d1e21;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 12px; padding: 24px;
+    color: rgba(245, 240, 232, 0.92);
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+  }
+  #cdn-error h2 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: 8px; color: #d9a13c; }
+  #cdn-error p { margin: 0; font-size: 13px; letter-spacing: 1px; line-height: 2; opacity: 0.82; max-width: 540px; }
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>浮遊する古民家</h1>
+  <p>MINKA ESTATE · FLOATING ISLAND DIORAMA</p>
+  <p>drag to orbit · wheel to zoom · right-drag to pan</p>
+  <p id="stats">– FPS · –×– · draw – · tri –</p>
+  <div id="season" role="group" aria-label="Season">
+    <span class="season-label">季節 · <b id="season-name">春 Spring</b></span>
+    <button data-season="spring" class="active" aria-label="Spring">春</button>
+    <button data-season="summer" aria-label="Summer">夏</button>
+    <button data-season="autumn" aria-label="Autumn">秋</button>
+    <button data-season="winter" aria-label="Winter">冬</button>
+  </div>
+</div>
+<div id="fade">読み込み中 …</div>
+<div id="cdn-error" hidden>
+  <h2>CDN ERROR</h2>
+  <p>
+    3Dエンジン（three.js）を読み込めませんでした。<br>
+    The 3D engine (three.js) could not be loaded from the CDN.<br>
+    This page needs internet access on first load — check the connection, then reload.
+  </p>
+</div>
+<script>
+  // CDN watchdog: if the module has not rendered a frame within 12s the
+  // importmap fetch has almost certainly failed (offline / blocked proxy).
+  window.__estateBootTimer = setTimeout(function () {
+    if (!window.__estateBooted) document.getElementById('cdn-error').hidden = false;
+  }, 12000);
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ============================================================
+   Setup — solid dark-gray studio, isometric orthographic camera
+============================================================ */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d1e21); // solid dark gray studio
+
+// Procedural neutral environment (no image textures) for PBR sheen
+{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+}
+
+// True isometric: 45° azimuth, 35.26° elevation → view dir along (1,1,1)
+const FRUSTUM = 15.0;
+let aspect = window.innerWidth / window.innerHeight;
+const camera = new THREE.OrthographicCamera(
+  -FRUSTUM * aspect, FRUSTUM * aspect, FRUSTUM, -FRUSTUM, 0.1, 300);
+camera.position.set(16.5, 17.4, 16.5);
+scene.add(camera);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.9, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minZoom = 0.45;
+controls.maxZoom = 3.4;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.45;
+controls.addEventListener('start', () => { controls.autoRotate = false; });
+controls.update();
+
+/* ============================================================
+   Lighting — cinematic golden hour
+============================================================ */
+const sun = new THREE.DirectionalLight(0xffc98c, 3.4);
+sun.position.set(13, 9.5, 13.5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -17; sun.shadow.camera.right = 17;
+sun.shadow.camera.top = 17;   sun.shadow.camera.bottom = -17;
+sun.shadow.camera.near = 2;   sun.shadow.camera.far = 70;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
+
+const fill = new THREE.DirectionalLight(0x8fa3c8, 0.6);
+fill.position.set(-14, 7, -13);
+scene.add(fill);
+
+// warm bounce on the +x face so the right hip doesn't fall into shadow
+const warmFill = new THREE.DirectionalLight(0xffb37a, 0.55);
+warmFill.position.set(16, 4, -9);
+scene.add(warmFill);
+
+// cool sky bounce from up-back — the golden-hour blue that keeps the
+// blossom pinks saturated against the warm sun
+const skyFill = new THREE.DirectionalLight(0x9fb8e0, 0.6);
+skyFill.position.set(-5, 16, -14);
+scene.add(skyFill);
+
+scene.add(new THREE.HemisphereLight(0xc8b8a8, 0x3a332c, 0.85));
+scene.add(new THREE.AmbientLight(0xffffff, 0.12));
+
+// warm bounce inside the funnel (fake GI from the sun-lit studio floor)
+const underGlow = new THREE.PointLight(0xff9a58, 16, 30, 2);
+underGlow.position.set(0, -7, 0);
+scene.add(underGlow);
+
+// studio up-lights: model the craggy strata on the underside exterior,
+// which faces away from the golden-hour sun
+const underRim = new THREE.DirectionalLight(0x8fa8c8, 1.05);
+underRim.position.set(-8, -16, 7);
+scene.add(underRim);
+const underKey = new THREE.DirectionalLight(0xffb070, 0.68);
+underKey.position.set(10, -13, -9);
+scene.add(underKey);
+
+/* ============================================================
+   Helpers — deterministic noise, materials, tube builder
+============================================================ */
+let seed = 1337;
+function rand() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+function randRange(a, b) { return a + rand() * (b - a); }
+function smoothstep(a, b, x) {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+function makeNoise(so) {
+  const h = (x, y) => {
+    const s = Math.sin(x * 127.1 + y * 311.7 + so * 74.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+    const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+}
+const noise = makeNoise(7);
+
+// Cross-references the scene blocks fill in and the SEASON system reads.
+// (declared here so the blocks below can attach to it before applySeason runs)
+const SREF = {};
+
+// ground relief — flat around the estate's built-up zones, rolling hills toward the rim
+const GROUND_ZONES = [
+  { x: 3.2, z: -1.4, r: 7.6 },   // inn + engawa + courtyard
+  { x: -4.7, z: 3.6, r: 3.6 },   // koi pond
+  { x: -2.8, z: -2.0, r: 3.0 },  // sakura tree
+  { x: -1.7, z: 5.7, r: 1.6 },   // lantern
+  { x: 2.8, z: 1.5, r: 1.6 },    // lantern
+  { x: 0.8, z: 3.0, r: 2.6 },    // stone path
+  { x: -2.2, z: 3.7, r: 2.4 }    // stone path
+];
+function landWobble(ang) {
+  return (noise(Math.cos(ang) * 2.2 + 31, Math.sin(ang) * 2.2 + 17) - 0.5) * 2 * 0.15;
+}
+function zoneFlat(x, z) {
+  let m = 0;
+  for (const zn of GROUND_ZONES) {
+    const d = Math.hypot(x - zn.x, z - zn.z);
+    m = Math.max(m, 1 - smoothstep(zn.r * 0.8, zn.r * 1.25, d));
+  }
+  return m;
+}
+// world height of the island's top surface (relief + rim sag). Flat built-up
+// zones (inn/pond/tree) are kept dead-flat at y=0 — the sag is suppressed there
+// so the house, pond and tree sit flush on the land instead of floating.
+function groundHeight(x, z) {
+  const r = Math.hypot(x, z);
+  const edge = smoothstep(9.2, 12.4, r);
+  const zf = zoneFlat(x, z);
+  let y = -edge * edge * 0.55 * (1 - zf);
+  const amp = 0.62 * (1 - zf) * smoothstep(6.5, 11.5, r);
+  const h1 = noise(x * 0.32 + 13, z * 0.32 + 29);
+  const h2 = noise(x * 0.85 + 5, z * 0.85 + 11);
+  y += ((h1 - 0.5) * 0.8 + (h2 - 0.5) * 0.4) * 2 * amp;
+  return y;
+}
+
+function M(color, opts = {}) {
+  return new THREE.MeshStandardMaterial(Object.assign(
+    { color, roughness: 0.9, metalness: 0.0, flatShading: true }, opts));
+}
+function mesh(geo, mat, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+// --- procedural canvas textures (generated at runtime — no image files) ---
+let texSeed = 9001;
+function texRand() { texSeed = (texSeed * 16807) % 2147483647; return (texSeed - 1) / 2147483646; }
+function canvasTexture(size, draw, repeat) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = size;
+  draw(cv.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+// vertical cedar plank siding with grain streaks + plank seams
+function woodTexture(base = '#4a3628', dark = '#2b1f16', light = '#6b5140', planks = 8) {
+  return canvasTexture(256, (ctx, s) => {
+    ctx.fillStyle = base; ctx.fillRect(0, 0, s, s);
+    const pw = s / planks;
+    for (let p = 0; p < planks; p++) {
+      const x0 = p * pw;
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = texRand() > 0.5 ? light : dark;
+      ctx.fillRect(x0, 0, pw, s);
+      ctx.globalAlpha = 1;
+      for (let g = 0; g < 15; g++) {                    // grain streaks
+        let gx = x0 + texRand() * pw, y = -4;
+        ctx.strokeStyle = texRand() > 0.5 ? dark : light;
+        ctx.globalAlpha = 0.10 + texRand() * 0.16;
+        ctx.lineWidth = 0.4 + texRand() * 1.3;
+        ctx.beginPath(); ctx.moveTo(gx, y);
+        while (y < s) { y += 7 + texRand() * 12; ctx.lineTo(x0 + texRand() * pw, y); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 0.55; ctx.fillStyle = dark;    // plank seam
+      ctx.fillRect(x0, 0, 1, s); ctx.globalAlpha = 1;
+    }
+    for (let k = 0; k < 400; k++) {                    // fine speckle
+      ctx.globalAlpha = 0.05; ctx.fillStyle = texRand() > 0.5 ? light : dark;
+      ctx.fillRect(texRand() * s, texRand() * s, 1.5, 1.5);
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+// tree bark — vertical furrows + crevices + lichen specks
+function barkTexture(base = '#4a382e', dark = '#241a13', light = '#6d5645') {
+  return canvasTexture(128, (ctx, s) => {
+    ctx.fillStyle = base; ctx.fillRect(0, 0, s, s);
+    // subtle vertical bark grooves (canvas horizontal -> trunk vertical); kept LOW contrast
+    // so the wood reads as one solid mass, not a busy pattern
+    for (let i = 0; i < 26; i++) {
+      let y = (i / 26) * s + (texRand() - 0.5) * 3, x = -4;
+      ctx.strokeStyle = texRand() > 0.5 ? dark : light;
+      ctx.globalAlpha = 0.06 + texRand() * 0.08;
+      ctx.lineWidth = 1 + texRand() * 2;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      while (x < s) { x += 12 + texRand() * 12; y += (texRand() - 0.5) * 2; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    for (let k = 0; k < 8; k++) {                      // a few faint lichen flecks
+      ctx.globalAlpha = 0.05 + texRand() * 0.05;
+      ctx.fillStyle = texRand() > 0.5 ? '#5c6b45' : light;
+      ctx.fillRect(texRand() * s, texRand() * s, 2 + texRand() * 3, 2 + texRand() * 2);
+    }
+    ctx.globalAlpha = 1;
+  }, [2, 2]);
+}
+// rough soil / topsoil for the island surface
+function soilTexture(base = '#5c4634', dark = '#3f2f22', light = '#7a5f45', spots = 2600) {
+  return canvasTexture(256, (ctx, s) => {
+    ctx.fillStyle = base; ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < spots; i++) {
+      ctx.globalAlpha = 0.08 + texRand() * 0.14;
+      ctx.fillStyle = texRand() > 0.5 ? light : dark;
+      const r = 0.6 + texRand() * 2.4;
+      ctx.fillRect(texRand() * s, texRand() * s, r, r);
+    }
+    ctx.globalAlpha = 1;
+  }, [3, 3]);
+}
+// shared rocky map/bump for EVERY island underside (main + satellites) — one
+// smooth, non-faceted earth surface so no island looks "pixelated" at the bottom.
+const ISLAND_ROCK_TEX = soilTexture('#d8cdbb', '#b3a58e', '#f2ebdd', 3600);
+ISLAND_ROCK_TEX.repeat.set(1, 1);
+// warm kawara roof tile: stacked horizontal rows + vertical rib grooves
+function tileTexture(base = '#403a3c', dark = '#2a2524', light = '#584f4c') {
+  return canvasTexture(256, (ctx, s) => {
+    ctx.fillStyle = base; ctx.fillRect(0, 0, s, s);
+    const rows = 10, rh = s / rows, cols = 12, cw = s / cols;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x0 = c * cw, y0 = r * rh;
+        ctx.globalAlpha = 0.18 + texRand() * 0.16;
+        ctx.fillStyle = texRand() > 0.6 ? light : dark;
+        ctx.fillRect(x0, y0, cw, rh - 2);
+      }
+    }
+    ctx.globalAlpha = 0.5; ctx.fillStyle = dark;
+    for (let r = 1; r < rows; r++) ctx.fillRect(0, r * rh, s, 2);   // row grooves
+    for (let c = 1; c <= cols; c++) ctx.fillRect(c * cw, 0, 1, s);  // rib grooves
+    ctx.globalAlpha = 1;
+  }, [4, 2]);
+}
+// snow-covered kawara — same tile grid (same repeat) but a snowy surface with cool
+// blue-grey grooves, so the ridge pattern still reads under the snow (no blown-out blob)
+function tileSnowTexture() {
+  return canvasTexture(256, (ctx, s) => {
+    ctx.fillStyle = '#dde6f1'; ctx.fillRect(0, 0, s, s);
+    const rows = 10, rh = s / rows, cols = 12, cw = s / cols;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        ctx.globalAlpha = 0.10 + texRand() * 0.14;
+        ctx.fillStyle = texRand() > 0.5 ? '#eef4fa' : '#cdd8e6';   // soft tile-by-tile drift
+        ctx.fillRect(c * cw, r * rh, cw, rh - 2);
+      }
+    }
+    ctx.globalAlpha = 0.42; ctx.fillStyle = '#b6c4d8';             // snow shadow settles in the grooves
+    for (let r = 1; r < rows; r++) ctx.fillRect(0, r * rh, s, 2);
+    for (let c = 1; c <= cols; c++) ctx.fillRect(c * cw, 0, 1, s);
+    ctx.globalAlpha = 1;
+  }, [4, 2]);
+}
+
+// leafy grass clump — a fan of pointed blades (grayscale, tinted per instance)
+function grassClumpTexture() {
+  return canvasTexture(128, (ctx, s) => {
+    ctx.clearRect(0, 0, s, s);
+    const cx = s / 2, baseY = s;
+    for (let i = 0; i < 11; i++) {
+      const bx = cx + (texRand() - 0.5) * s * 0.62;
+      const lean = (texRand() - 0.5) * s * 0.42;
+      const bh = s * (0.5 + texRand() * 0.5);
+      const bw = s * (0.028 + texRand() * 0.03);
+      const v = 150 + Math.floor(texRand() * 105), tip = Math.min(255, v + 65);
+      const grd = ctx.createLinearGradient(0, baseY, 0, baseY - bh);
+      grd.addColorStop(0, 'rgb(' + (v * 0.55 | 0) + ',' + (v * 0.62 | 0) + ',' + (v * 0.5 | 0) + ')');
+      grd.addColorStop(1, 'rgb(' + tip + ',' + tip + ',' + tip + ')');
+      ctx.fillStyle = grd;
+      ctx.beginPath();
+      ctx.moveTo(bx - bw, baseY);
+      ctx.quadraticCurveTo(bx - bw * 0.4 + lean * 0.4, baseY - bh * 0.6, bx + lean, baseY - bh);
+      ctx.quadraticCurveTo(bx + bw * 0.4 + lean * 0.4, baseY - bh * 0.6, bx + bw, baseY);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+}
+// tiny 5-petal wildflower (white petals + warm centre, tinted per instance)
+function flowerTexture() {
+  return canvasTexture(96, (ctx, s) => {
+    ctx.clearRect(0, 0, s, s);
+    const cx = s / 2, cy = s / 2, R = s * 0.36;
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2 - Math.PI / 2;
+      ctx.fillStyle = 'rgba(255,255,255,0.96)';
+      ctx.beginPath();
+      ctx.ellipse(cx + Math.cos(a) * R * 0.62, cy + Math.sin(a) * R * 0.62, R * 0.52, R * 0.33, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,224,150,0.96)';
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.34, 0, Math.PI * 2); ctx.fill();
+  });
+}
+// two crossed vertical quads — reads as a 3D leafy clump from any angle
+function crossedQuad(w, h) {
+  const g = new THREE.BufferGeometry();
+  const hw = w / 2;
+  g.setAttribute('position', new THREE.Float32BufferAttribute([
+    -hw, 0, 0, hw, 0, 0, hw, h, 0, -hw, h, 0,
+    0, 0, -hw, 0, 0, hw, 0, h, hw, 0, h, -hw
+  ], 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute([
+    0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1
+  ], 2));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute([
+    0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1,
+    1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0
+  ], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+  return g;
+}
+
+// Tapered tube along a Catmull-Rom path (trunk, branches, roots).
+// bumpAmp > 0 displaces the surface radially with noise for a lumpy, barky look.
+function taperedTube(points, r0, r1, radial = 7, tubular = 12, bumpAmp = 0) {
+  // Build a smooth, watertight tapered tube. We reuse THREE.TubeGeometry's proven
+  // frame + indexing (which renders perfectly smooth — verified against a control
+  // cylinder), then radially rescale each ring to achieve the taper r0 -> r1.
+  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
+  const baseRadius = (r0 + r1) / 2;
+  const tube = new THREE.TubeGeometry(curve, tubular, baseRadius, radial, false);
+  const posAttr = tube.getAttribute('position');
+  const pos = Array.from(posAttr.array);
+  const N = tubular + 1;
+  // Rescale every ring around the curve axis to get the taper. For each ring i, the
+  // radius factor is (r_i / baseRadius); we move each vertex toward/away from the
+  // ring's centroid (the curve point) by that factor.
+  for (let i = 0; i < N; i++) {
+    const start = i * radial;
+    // ring centroid ≈ curve point at u=i/tubular
+    const cp = curve.getPointAt(i / tubular);
+    const targetR = r0 + (r1 - r0) * (i / tubular);
+    const f = targetR / baseRadius;
+    for (let j = 0; j < radial; j++) {
+      const k = (start + j) * 3;
+      pos[k]     = cp.x + (pos[k]     - cp.x) * f;
+      pos[k + 1] = cp.y + (pos[k + 1] - cp.y) * f;
+      pos[k + 2] = cp.z + (pos[k + 2] - cp.z) * f;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', tube.getAttribute('uv'));
+  g.setIndex(tube.getIndex());
+  // Recompute smooth normals after the radial rescale so shading stays continuous.
+  g.computeVertexNormals();
+  return g;
+}
+
+/* ============================================================
+   Floating island — grass top, strata rock underside, roots
+============================================================ */
+const mainGroup = new THREE.Group();
+scene.add(mainGroup);
+
+// ground palette per season — rebuilt into the land's vertex colors so the grass
+// shows real (patchy) seasonal foliage instead of a single flat tint
+const LND = {
+  dirt: new THREE.Color(0x70563f), dirtB: new THREE.Color(0x46362a),
+  soil: new THREE.Color(0x6b5240), moss: new THREE.Color(0x5f7d4a),
+  autumnBright: new THREE.Color(0xe8b840),
+  snow: new THREE.Color(0xe2eaf3), snowShadow: new THREE.Color(0xbccade), snowDirt: new THREE.Color(0x9a8672),
+  spring: [0x4f7040, 0x6d8f4e, 0x84a45e, 0x93b169].map((h) => new THREE.Color(h)),
+  summer: [0x3f6b2e, 0x527a38, 0x6f9a48, 0x84b055].map((h) => new THREE.Color(h)),
+  // lingering green -> gold -> orange -> brown (autumn foliage)
+  autumn: [0x6a7a34, 0xd99a2e, 0xc86a1e, 0x8a5a1e].map((h) => new THREE.Color(h))
+};
+// color of one ground vertex for a given season (autumn = patchy multi-tone foliage)
+function landColorAt(x, z, R, wall, wf, season, c) {
+  const ca = R > 1e-4 ? x / R : 0, sa = R > 1e-4 ? z / R : 0;
+  if (wall) {
+    if (season === 'winter') { c.copy(LND.snowDirt).lerp(LND.snowShadow, 0.5 * (1 - wf)); return; }
+    c.copy(LND.dirt).lerp(LND.dirtB, wf);
+    c.lerp(LND.moss, smoothstep(0.55, 0.8, noise(ca * 2.2 + 4, sa * 2.2 + 9)) * (1 - wf) * 0.6);
+    return;
+  }
+  const n = noise(x * 0.5 + 3, z * 0.5 + 9);
+  const n2 = noise(x * 1.5 + 40, z * 1.5 + 7);
+  if (season === 'winter') {
+    c.copy(LND.snowShadow).lerp(LND.snow, 0.5 + 0.5 * n2);   // cool shadow in the dips, bright snow on the drifts
+    c.lerp(LND.snowDirt, smoothstep(10.8, 12.0, R) * 0.3);   // a little bare dirt creeping in at the rim
+    return;
+  }
+  if (season === 'autumn') {
+    const f1 = noise(x * 0.6 + 71, z * 0.6 + 13);   // broad foliage patches
+    c.copy(LND.autumn[f1 > 0.64 ? 3 : f1 > 0.5 ? 2 : f1 > 0.36 ? 1 : 0]);
+    c.lerp(LND.autumnBright, smoothstep(0.82, 1, n2) * 0.35);   // dry golden-grass flecks
+    c.lerp(LND.soil, smoothstep(0.86, 0.99, n2) * 0.5);          // bare-soil patches
+    c.lerp(LND.moss, smoothstep(0.72, 0.9, noise(x * 0.9 + 61, z * 0.9 + 3)) * 0.3);
+    c.lerp(LND.dirt, smoothstep(10.4, 12.0, R) * 0.85);
+    return;
+  }
+  const pal = season === 'summer' ? LND.summer : LND.spring;
+  c.copy(pal[n > 0.52 ? 2 : n > 0.32 ? 1 : 0]);
+  if (n > 0.66) c.lerp(pal[3], (n - 0.66) * 2.4);
+  c.lerp(LND.soil, smoothstep(0.84, 0.99, n2) * 0.72);
+  c.lerp(LND.moss, smoothstep(0.7, 0.9, noise(x * 0.9 + 61, z * 0.9 + 3)) * 0.5);
+  c.lerp(LND.dirt, smoothstep(10.4, 12.0, R) * 0.85);
+}
+// repaint every ground vertex for a season
+function rebuildLandColors(season) {
+  const g = SREF.landGeo; if (!g) return;
+  const L = SREF.landLayout;
+  const pos = g.attributes.position.array;
+  const col = g.attributes.color.array;
+  const c = new THREE.Color();
+  for (let ri = 0; ri <= L.TOTAL; ri++) {
+    const wall = ri > L.RINGS;
+    const wf = wall ? (ri - L.RINGS) / L.BAND : ri / L.RINGS;
+    for (let ci = 0; ci <= L.COLS; ci++) {
+      const vi = ri * L.stride + ci;
+      const x = pos[vi * 3], z = pos[vi * 3 + 2];
+      landColorAt(x, z, Math.hypot(x, z), wall, wf, season, c);
+      col[vi * 3] = c.r; col[vi * 3 + 1] = c.g; col[vi * 3 + 2] = c.b;
+    }
+  }
+  g.attributes.color.needsUpdate = true;
+}
+// recolor an InstancedMesh of grass tufts per season (same noise field as the ground
+// so the clumps form the same foliage patches); shade darkens (bushes keep their depth)
+function rebuildGrassMeshColors(im, season, shade = 1) {
+  if (!im) return;
+  const pal = season === 'autumn' ? LND.autumn : season === 'summer' ? LND.summer : LND.spring;
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  const c = new THREE.Color();
+  for (let i = 0; i < im.count; i++) {
+    im.getMatrixAt(i, m); m.decompose(p, q, s);
+    const f1 = noise(p.x * 0.6 + 71, p.z * 0.6 + 13);
+    const n = noise(p.x * 0.5 + 3, p.z * 0.5 + 9);
+    c.copy(pal[f1 > 0.64 ? 3 : f1 > 0.5 ? 2 : f1 > 0.36 ? 1 : 0]);
+    if (n > 0.66) c.lerp(pal[3], 0.3);
+    if (shade !== 1) c.multiplyScalar(shade);
+    im.setColorAt(i, c);
+  }
+  if (im.instanceColor) im.instanceColor.needsUpdate = true;
+}
+// a flat, pointed leaf (slight midrib cup) — for the tree canopy + falling leaves
+function makeLeafGeo() {
+  const pts = [[0, -0.5], [0.22, -0.28], [0.3, 0.0], [0.18, 0.3], [0, 0.5], [-0.18, 0.3], [-0.3, 0.0], [-0.22, -0.28]];
+  const pos = [];
+  for (const [x, y] of pts) pos.push(x, y, Math.abs(x) * 0.16);   // 8 perimeter verts (idx 0..7), gentle midrib fold
+  const center = pts.length;   // center vertex index (8)
+  pos.push(0, 0, 0);
+  const idx = [];
+  for (let k = 0; k < pts.length; k++) idx.push(center, k, (k + 1) % pts.length);   // fan: (center, k, k+1)
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// per-leaf foliage palettes (the tree canopy, recolored per season)
+const LEAF = {
+  summer: [0x3f6b2e, 0x527a38, 0x6f9a48, 0x84b055].map((h) => new THREE.Color(h)),
+  // lingering green -> gold -> orange -> red/brown (autumn)
+  autumn: [0x6a7a34, 0xd99a2e, 0xc85a24, 0x8a3418].map((h) => new THREE.Color(h))
+};
+function rebuildLeafColors(season) {
+  const im = SREF.leafCanopy; if (!im) return;
+  const pal = season === 'autumn' ? LEAF.autumn : LEAF.summer;
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  const c = new THREE.Color();
+  for (let i = 0; i < im.count; i++) {
+    im.getMatrixAt(i, m); m.decompose(p, q, s);
+    const f = noise(p.x * 0.7 + 5, p.z * 0.7 + 9) + 0.14 * Math.sin(p.y * 3);
+    c.copy(pal[f > 0.62 ? 3 : f > 0.48 ? 2 : f > 0.34 ? 1 : 0]);
+    im.setColorAt(i, c);
+  }
+  if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  SREF.leafMat.color.setHex(0xffffff);   // per-instance colors now drive the foliage
+}
+
+// --- grassy top: a relief ground grid + a dirt-band wall down to the rock ---
+{
+  const RINGS = 24, COLS = 128, BAND = 3, stride = COLS + 1;
+  const ROCK_TOP = -1.8;
+  const TOTAL = RINGS + BAND;
+  const pos = [], idx = [];
+  for (let ri = 0; ri <= TOTAL; ri++) {
+    const wall = ri > RINGS;
+    const wf = wall ? (ri - RINGS) / BAND : ri / RINGS;
+    for (let ci = 0; ci <= COLS; ci++) {
+      const a = (ci % COLS) / COLS * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const rimR = 12.0 * (1 + landWobble(a));
+      const R = wall ? rimR : wf * rimR;
+      const x = ca * R, z = sa * R;
+      // wall: interpolate the wavy rim height down to the rock top; disc: relief surface
+      const rimY = wall ? groundHeight(ca * rimR, sa * rimR) : 0;
+      const yy = wall ? rimY + (ROCK_TOP - rimY) * wf : groundHeight(x, z);
+      pos.push(x, yy, z);
+    }
+  }
+  for (let ri = 0; ri < TOTAL; ri++) {
+    for (let ci = 0; ci < COLS; ci++) {
+      const a0 = ri * stride + ci, a1 = ri * stride + ci + 1;
+      const a2 = (ri + 1) * stride + ci, a3 = (ri + 1) * stride + ci + 1;
+      idx.push(a0, a2, a1, a1, a2, a3);
+    }
+  }
+  const count = (TOTAL + 1) * stride;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const landMat = M(0xffffff, { vertexColors: true, roughness: 1, side: THREE.DoubleSide });
+  mainGroup.add(mesh(g, landMat));
+  SREF.landMat = landMat;
+  // geometry + layout the season system uses to repaint the ground per season
+  SREF.landGeo = g;
+  SREF.landLayout = { RINGS, BAND, COLS, stride, TOTAL, count };
+  rebuildLandColors('spring');
+  // winter snow blanket — the same surface lifted just above the land, toggled per season
+  const snowGround = new THREE.Mesh(g, M(0xe2eaf3, { roughness: 0.95, metalness: 0, flatShading: false }));
+  snowGround.position.y = 0.06;
+  snowGround.receiveShadow = true;
+  snowGround.visible = false;
+  mainGroup.add(snowGround);
+  SREF.snowGround = snowGround;
+}
+
+// ============================================================
+// Island underside — a tapered rock mass that FOLLOWS THE LAND'S CURVE.
+// The top rim is the land's own wavy bottom edge (same wobble fn, same
+// y and base radius), so the rock fits the island: no overlap, no holes,
+// and the wide/narrow lobes of the surface persist down to the tip.
+// ============================================================
+const UNDER_TOP_Y = -1.8;   // rock mesh top — meets the land's dirt-band base exactly (no overlap, no gap)
+const UNDER_TIP_Y = -15.0;  // world y of the rock tip
+const UNDER_RIM_WOB = 1.0; // rock top rim must EXACTLY equal the land's bottom-edge wobble (no gap/overlap at the seam); wobble fades with depth via the k-term below
+const UNDER_SIL = [
+  // [baseRadius, worldY]  tip -> rim. ONE smooth convex taper, WIDEST at the
+  // grass line (12.0) and narrowing to the tip — it continues the dirt wall then
+  // rounds into the root ball, never bulging OUT past the grass rim (no overhang).
+  [0.01, -15.0], [1.4, -14.2], [3.0, -12.7], [4.9, -11.0], [6.7, -9.2],
+  [8.4, -7.4], [9.9, -5.6], [11.0, -3.9], [11.7, -2.6], [12.0, -1.8]
+];
+// base radius at worldY, blended with the land's own wavy rim near the top so
+// the rock emerges from the SAME wavy edge as the grassy skirt (no straight seam).
+function underBaseR(ang, y) {
+  let br;
+  if (y >= UNDER_TOP_Y) br = 12.0;
+  else if (y <= UNDER_TIP_Y) br = 0.01;
+  else {
+    br = 0.01;
+    for (let s = 0; s < UNDER_SIL.length - 1; s++) {
+      const a = UNDER_SIL[s], b = UNDER_SIL[s + 1];
+      if (y <= b[1] && y >= a[1]) {
+        const tt = (b[1] - a[1]) === 0 ? 0 : (y - a[1]) / (b[1] - a[1]);
+        br = a[0] + (b[0] - a[0]) * tt;
+        break;
+      }
+    }
+  }
+  // at the seam (y == UNDER_TOP_Y) the rock must match the land's wavy rim EXACTLY;
+  // the wobble then fades into the smooth silhouette a little deeper down.
+  const fit = 1 - smoothstep(UNDER_TOP_Y, UNDER_TOP_Y - 2.6, y);
+  return br * (1 - fit) + 12.0 * (1 + landWobble(ang)) * fit;
+}
+const underDepth = (y) => (y - UNDER_TOP_Y) / (UNDER_TIP_Y - UNDER_TOP_Y); // 0 top -> 1 tip
+// the land's rim wobble — MUST match the grassy top's formula exactly
+const landEdgeWob = landWobble;
+// full underside surface radius at (angle, worldY). The rock must read as a
+// SOLID mass: the land's lobe/notch pattern fits the edge at the seam but fades
+// shallower with depth (deep notches become hole-like craters), and only
+// high-frequency crag is used — a broad low-frequency dip would carve a smooth
+// concave bowl into the face.
+function underR(ang, y) {
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  const k = underDepth(y);
+  const br = underBaseR(ang, y);
+  const mid = (noise(ca * 1.7 + y * 0.42 + 12, sa * 1.7 + y * 0.3 + 55) - 0.5) * 2;   // broad curvy lobes
+  const fine = (noise(ca * 3.4 + y * 0.8 + 40, sa * 3.4 + y * 0.55 + 60) - 0.5) * 2;
+  const fine2 = (noise(ca * 6.0 + y * 1.5 + 91, sa * 6.0 + y * 1.2 + 77) - 0.5) * 2;
+  const taper = Math.min(1, br / 3);         // keep the tip from spiking
+  const cragFade = smoothstep(0.0, 0.1, k);  // no crag right at the land seam
+  // the base radius already carries the land's wavy rim at the seam; only the
+  // crag/lobe detail is added here so the rock never doubles the rim wobble.
+  const wob = (mid * (0.05 + 0.06 * k) + fine * (0.03 + 0.035 * k) + fine2 * (0.014 + 0.018 * k)) * taper * cragFade;
+  return br * (1 + wob);
+}
+// --- the rock mesh: grid of the surface, top rim == land bottom edge ---
+{
+  const NCOLS = 260, NROWS = 40;
+  const pos = [], col = [], uvA = [], idx = [];
+  // alternating rock/sand/clay bands, warm at the rim fading to dark earth
+  const strata = [
+    new THREE.Color(0x7d6c52), // sun-warmed topsoil rock
+    new THREE.Color(0x5f7d4a), // mossy band
+    new THREE.Color(0x8d7554), // sandy layer
+    new THREE.Color(0x5a4433), // dark clay
+    new THREE.Color(0x71604a), // grey-brown rock
+    new THREE.Color(0x4c3b2d), // deep earth
+    new THREE.Color(0x3a2e24)  // near the tip
+  ];
+  const cMoss = new THREE.Color(0x5f7d4a);
+  const c = new THREE.Color();
+  for (let rj = 0; rj < NROWS; rj++) {
+    const f = rj / (NROWS - 1);                          // 0 top -> 1 tip
+    const y0 = UNDER_TOP_Y + (UNDER_TIP_Y - UNDER_TOP_Y) * f;
+    const k = f;
+    for (let ci = 0; ci < NCOLS; ci++) {
+      const ang = (ci / NCOLS) * Math.PI * 2;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const br = underBaseR(ang, y0);
+      const taper = Math.min(1, br / 3);
+      const cragFade = smoothstep(0.0, 0.12, k);
+      let R, y;
+      if (f === 1) { R = 0.01; y = UNDER_TIP_Y; }        // pin the tip
+      else {
+        R = underR(ang, y0);
+        const mid = (noise(ca * 1.7 + y0 * 0.42 + 12, sa * 1.7 + y0 * 0.3 + 55) - 0.5) * 2;
+        const fine = (noise(ca * 3.4 + y0 * 0.8 + 40, sa * 3.4 + y0 * 0.55 + 60) - 0.5) * 2;
+        y = y0 + (mid * 0.34 + fine * 0.26) * k * taper * cragFade;   // curvy vertical relief
+      }
+      pos.push(R * ca, y, R * sa);
+      uvA.push((ci / NCOLS) * 10, (rj / (NROWS - 1)) * 8);
+      // wavy strata boundaries (helical sampling => no vertical color seam)
+      const band = (-y - 1.2) / 1.72 + (noise(ca * 1.7 + y0 * 0.3 + 33, sa * 1.7 + y0 * 0.2 + 8) - 0.5) * 0.9;
+      const si = Math.min(strata.length - 1, Math.max(0, Math.floor(band)));
+      const frac = band - si;
+      c.copy(strata[si]);
+      c.lerp(strata[Math.min(strata.length - 1, si + 1)], smoothstep(0.72, 1, frac));
+      // moss flecks on the upper layers
+      const m = noise(ca * 3.1 + y0 * 0.5 + 71, sa * 3.1 + y0 * 0.4 + 15);
+      c.lerp(cMoss, smoothstep(0.62, 0.8, m) * Math.max(0, 1 - k * 2.2));
+      col.push(c.r, c.g, c.b);
+    }
+  }
+  // outward-facing triangles (columns CCW, rows top->tip)
+  for (let rj = 0; rj < NROWS - 1; rj++) {
+    for (let ci = 0; ci < NCOLS; ci++) {
+      const ci1 = (ci + 1) % NCOLS;
+      const a0 = rj * NCOLS + ci, a1 = rj * NCOLS + ci1;
+      const a2 = (rj + 1) * NCOLS + ci, a3 = (rj + 1) * NCOLS + ci1;
+      idx.push(a0, a1, a2, a1, a3, a2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvA, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  // smooth (not faceted) + a light rocky texture for color + bump relief => reads as uprooted earth
+  mainGroup.add(mesh(g, M(0xffffff, { vertexColors: true, roughness: 1, flatShading: false, map: ISLAND_ROCK_TEX, bumpMap: ISLAND_ROCK_TEX, bumpScale: 0.35 })));
+}
+
+// --- protruding boulders seated on the (curvy) surface — small to big, EDGY jagged rock ---
+{
+  const chunkMats = [M(0x666a63, { roughness: 1 }), M(0x5d6b52, { roughness: 1 }), M(0x54483c, { roughness: 1 }), M(0x6a5f4e, { roughness: 1 }), M(0x7a7264, { roughness: 1 })];
+  const jag1 = new THREE.DodecahedronGeometry(1, 0);   // faceted, edgy
+  const jag2 = new THREE.IcosahedronGeometry(1, 0);    // faceted, edgy (different facets)
+  for (let i = 0; i < 58; i++) {
+    const a = rand() * Math.PI * 2;
+    const k = randRange(0.05, 0.98);                       // across the whole underside
+    const y = UNDER_TOP_Y + (UNDER_TIP_Y - UNDER_TOP_Y) * k;
+    const r = underR(a, y) * randRange(0.99, 1.07);
+    const size = randRange(0.3, 1.6);
+    const s = mesh(rand() > 0.5 ? jag1 : jag2, chunkMats[i % chunkMats.length]);
+    s.position.set(Math.cos(a) * r, y - size * 0.12, Math.sin(a) * r);
+    // irregular, non-uniform scale => jagged rock, never a repeated circle
+    s.scale.set(size * randRange(0.6, 1.5), size * randRange(0.5, 1.1), size * randRange(0.6, 1.5));
+    s.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    mainGroup.add(s);
+  }
+}
+
+// --- "cropped from earth": broken stone + loose gravel concentrated low on the
+//     underside, so the island reads as a chunk torn out of the ground ---
+{
+  const earthMats = [M(0x5a4433, { roughness: 1 }), M(0x4c3b2d, { roughness: 1 }), M(0x6b5642, { roughness: 1 }), M(0x71604a, { roughness: 1 })];
+  const sharpGeo = new THREE.DodecahedronGeometry(1, 0);   // faceted, edgy
+  for (let i = 0; i < 52; i++) {
+    const a = rand() * Math.PI * 2;
+    const k = 0.12 + Math.pow(rand(), 0.7) * 0.86;   // spread across the whole underside
+    const y = UNDER_TOP_Y + (UNDER_TIP_Y - UNDER_TOP_Y) * k;
+    const r = underR(a, y) * randRange(1.0, 1.1);
+    const size = randRange(0.35, 1.4);
+    const s = mesh(sharpGeo, earthMats[i % 4]);
+    s.position.set(Math.cos(a) * r, y - size * 0.1, Math.sin(a) * r);
+    s.scale.set(size * randRange(0.6, 1.5), size * randRange(0.5, 1.0), size * randRange(0.6, 1.5));
+    s.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    mainGroup.add(s);
+  }
+  // loose round pebbles / sand grains clinging to the face — small + numerous
+  const gravel = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.08, 1), M(0xffffff, { roughness: 1 }), 720);
+  const gd = new THREE.Object3D();
+  const soilTones = [0x4c3b2d, 0x5a4433, 0x6b5642, 0x71604a, 0x7d6c52].map((h) => new THREE.Color(h));
+  for (let i = 0; i < 720; i++) {
+    const a = rand() * Math.PI * 2;
+    const k = 0.1 + Math.pow(rand(), 0.6) * 0.88;
+    const y = UNDER_TOP_Y + (UNDER_TIP_Y - UNDER_TOP_Y) * k;
+    const r = underR(a, y) * randRange(1.0, 1.06);
+    gd.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    gd.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    gd.scale.setScalar(randRange(0.5, 1.5));
+    gd.updateMatrix();
+    gravel.setMatrixAt(i, gd.matrix);
+    gravel.setColorAt(i, soilTones[Math.floor(rand() * soilTones.length)]);
+  }
+  gravel.instanceMatrix.needsUpdate = true;
+  if (gravel.instanceColor) gravel.instanceColor.needsUpdate = true;
+  mainGroup.add(gravel);
+}
+
+// --- exposed roots hanging in mid-air ---
+{
+  const rootMat = [M(0x6a5a48, { roughness: 1 }), M(0x57493a, { roughness: 1 })];
+  for (let i = 0; i < 14; i++) {
+    const a = rand() * Math.PI * 2;
+    const k = randRange(0.08, 0.55);
+    const y0 = -1.9 - k * 5;
+    const r = underR(a, y0) * 0.98; // anchored just inside the wavy rock face
+    const p0 = new THREE.Vector3(Math.cos(a) * r, y0, Math.sin(a) * r);
+    const p1 = p0.clone().add(new THREE.Vector3(Math.cos(a) * 0.5, -randRange(0.7, 1.3), Math.sin(a) * 0.5));
+    const p2 = p0.clone().add(new THREE.Vector3(Math.cos(a) * randRange(0.8, 1.7), -randRange(1.8, 3.0), Math.sin(a) * randRange(0.8, 1.7)));
+    const p3 = p2.clone().add(new THREE.Vector3(Math.cos(a) * randRange(-0.4, 0.5), -randRange(1.0, 2.2), Math.sin(a) * randRange(-0.4, 0.5)));
+    mainGroup.add(mesh(taperedTube([p0, p1, p2, p3], randRange(0.1, 0.2), 0.02, 6, 10), rootMat[i % 2]));
+  }
+  // a few hanging vines
+  const vineMat = M(0x4f6b3e, { roughness: 1 });
+  for (let i = 0; i < 6; i++) {
+    const a = rand() * Math.PI * 2;
+    const k = randRange(0.1, 0.4);
+    const y0 = -1.9 - k * 4;
+    const r = underR(a, y0) * 0.99;
+    const p0 = new THREE.Vector3(Math.cos(a) * r, y0, Math.sin(a) * r);
+    const p1 = p0.clone().add(new THREE.Vector3(Math.cos(a) * 0.25, -0.9, Math.sin(a) * 0.25));
+    const p2 = p0.clone().add(new THREE.Vector3(Math.cos(a) * 0.45, -randRange(1.8, 2.6), Math.sin(a) * 0.45));
+    const p3 = p2.clone().add(new THREE.Vector3(Math.cos(a) * randRange(-0.3, 0.3), -randRange(0.6, 1.2), Math.sin(a) * randRange(-0.3, 0.3)));
+    const v = mesh(taperedTube([p0, p1, p2, p3], 0.04, 0.014, 5, 8), vineMat);
+    mainGroup.add(v);
+  }
+}
+
+// --- moss tufts + grass blades on the surface ---
+const GRASS_EXCLUDE = [
+  { x: -4.7, z: 3.6, r: 3.0 },   // pond
+  { x: 3.4, z: -1.6, r: 4.8 },   // inn (house + engawa + terrace)
+  { x: -2.8, z: -2.0, r: 1.9 },  // tree trunk
+  { x: -1.7, z: 5.7, r: 0.9 },   // lantern
+  { x: 2.8, z: 1.5, r: 0.9 }
+];
+function keep(x, z) {
+  const d = Math.hypot(x, z);
+  const rim = 12.0 * (1 + landWobble(Math.atan2(z, x))) * 0.92;  // stay on the grassy top, before the dirt rim
+  if (d > rim || d < 0.4) return false;
+  for (const e of GRASS_EXCLUDE) if (Math.hypot(x - e.x, z - e.z) < e.r) return false;
+  return true;
+}
+// ground height (relief + rim sag) — matches the relief ground grid
+function surfY(x, z) {
+  return groundHeight(x, z);
+}
+
+// winding stone path — curve defined early so the grass avoids it
+const pathCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(5.2, 0, 1.7), new THREE.Vector3(3.2, 0, 2.5),
+  new THREE.Vector3(0.6, 0, 3.1), new THREE.Vector3(-1.6, 0, 3.5),
+  new THREE.Vector3(-3.0, 0, 3.9)
+]);
+const pathPts = [];
+for (let i = 0; i < 20; i++) {
+  const p = pathCurve.getPointAt(i / 19);
+  pathPts.push({ x: p.x, z: p.z });
+  GRASS_EXCLUDE.push({ x: p.x, z: p.z, r: 0.8 });
+}
+{
+  const dummy = new THREE.Object3D();
+  // gather world positions on the relief surface, avoiding the estate's built zones
+  const scatter = (n, maxGuard) => {
+    const pts = [];
+    let guard = 0;
+    while (pts.length < n && guard++ < maxGuard) {
+      const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 13.6;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (!keep(x, z)) continue;
+      pts.push({ x, z, y: surfY(x, z) });
+    }
+    return pts;
+  };
+  const addInstanced = (geo, mat, pts, place) => {
+    const im = new THREE.InstancedMesh(geo, mat, pts.length);
+    pts.forEach((p, i) => place(im, p, i));
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    im.castShadow = true;
+    mainGroup.add(im);
+    return im;
+  };
+
+  const grassTex = grassClumpTexture();
+  const grassMat = M(0xffffff, { map: grassTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 });
+  SREF.grassMat = grassMat;
+  const gA = new THREE.Color(0x5c8046), gB = new THREE.Color(0x6f9454), gC = new THREE.Color(0x4c6b3c), gD = new THREE.Color(0x7fa85a);
+  const rimGrass = new THREE.Color(0x495e37);
+
+  // leafy grass clumps — spread all over the land so no bare patches show
+  SREF.grassClumps = addInstanced(crossedQuad(0.5, 0.62), grassMat, scatter(1500, 34000), (im, p, i) => {
+    const s = randRange(0.55, 1.15);
+    dummy.position.set(p.x, p.y - 0.01, p.z);
+    dummy.scale.set(s, s * randRange(0.7, 0.95), s);   // keep height low
+    dummy.rotation.set(randRange(-0.12, 0.12), rand() * Math.PI * 2, randRange(-0.12, 0.12));
+    dummy.updateMatrix();
+    im.setMatrixAt(i, dummy.matrix);
+    const base = [gA, gB, gC, gD][Math.floor(rand() * 4)];
+    im.setColorAt(i, base.clone().lerp(rimGrass, smoothstep(6.5, 10.8, Math.hypot(p.x, p.z))));
+  });
+
+  // low bushes — bigger, darker clumps in loose mounds
+  const sA = new THREE.Color(0x3f5a33), sB = new THREE.Color(0x4a653a), sC = new THREE.Color(0x37502e);
+  SREF.bushes = addInstanced(crossedQuad(1.0, 1.15), M(0xffffff, { map: grassTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 }), scatter(60, 3500), (im, p, i) => {
+    const s = randRange(0.7, 1.3);
+    dummy.position.set(p.x, p.y - 0.02, p.z);
+    dummy.scale.set(s, s * randRange(0.8, 1.05), s);
+    dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+    dummy.updateMatrix();
+    im.setMatrixAt(i, dummy.matrix);
+    im.setColorAt(i, [sA, sB, sC][Math.floor(rand() * 3)]);
+  });
+
+  // wildflowers — small 5-petal blooms, pink / white / yellow (hidden under winter snow)
+  const fA = new THREE.Color(0xf2a0c0), fB = new THREE.Color(0xf3ecdf), fC = new THREE.Color(0xf0d98a);
+  SREF.flowers = addInstanced(crossedQuad(0.24, 0.34), M(0xffffff, { map: flowerTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 }), scatter(150, 4000), (im, p, i) => {
+    const s = randRange(0.7, 1.25);
+    dummy.position.set(p.x, p.y + 0.07, p.z);
+    dummy.scale.set(s, s, s);
+    dummy.rotation.set(0, rand() * Math.PI * 2, 0);
+    dummy.updateMatrix();
+    im.setMatrixAt(i, dummy.matrix);
+    im.setColorAt(i, [fA, fB, fC][Math.floor(rand() * 3)]);
+  });
+}
+
+// --- limestone rocks on the ground — some bare, some moss-capped (natural scatter) ---
+{
+  const bareMats = [M(0x8b8a80, { roughness: 1 }), M(0x7d7c72, { roughness: 1 }), M(0x94927f, { roughness: 1 })];
+  const mossRockMat = M(0x767b63, { roughness: 1 });   // greenish limestone
+  const mossCapMat = M(0x5c7a44, { roughness: 1 });     // fresh moss
+  let placed = 0, guard = 0;
+  while (placed < 24 && guard++ < 700) {
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * 11.5;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (!keep(x, z)) continue;
+    const y = surfY(x, z);
+    const s = randRange(0.32, 0.9);
+    const g = new THREE.Group();
+    const mossy = rand() < 0.6;
+    const rock = mesh(new THREE.DodecahedronGeometry(s, 0), mossy ? mossRockMat : bareMats[placed % 3]);
+    rock.scale.set(randRange(0.9, 1.25), randRange(0.62, 0.85), randRange(0.9, 1.25));
+    rock.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    g.add(rock);
+    if (mossy) {
+      const cap = mesh(new THREE.IcosahedronGeometry(s * 0.72, 0), mossCapMat);
+      cap.scale.set(1, 0.45, 1);
+      cap.position.y = s * 0.4;
+      cap.rotation.copy(rock.rotation);
+      g.add(cap);
+    }
+    g.position.set(x, y + s * 0.24, z);
+    mainGroup.add(g);
+    placed++;
+  }
+}
+
+/* ============================================================
+   Minka estate — a two-tier inn: cedar-wood walls, hip kawara
+   roof, glowing shoji, wide veranda, hanging paper lanterns
+============================================================ */
+const cedarTex = woodTexture('#4a3628', '#2b1f16', '#6b5140', 9);
+const cedar = M(0xffffff, { map: cedarTex, roughness: 0.92 });
+const cedarDark = M(0x33261c, { roughness: 0.95 });
+const stonePlinth = M(0x6e6a60, { roughness: 1 });
+const tileMat = M(0xffffff, { map: tileTexture(), roughness: 0.68, metalness: 0.05, side: THREE.DoubleSide });
+SREF.tileMat = tileMat;
+SREF.tileTex = tileMat.map;   // original kawara tiles — restored when not winter
+SREF.tileSnowTex = tileSnowTexture();   // snowy tiles (keeps the ridge pattern in winter)
+const ridgeMat = M(0x241f1d, { roughness: 0.85 });
+const vermil = M(0x8f3527, { roughness: 0.8 });
+const shojiMat = new THREE.MeshStandardMaterial({
+  color: 0xffe3bd, roughness: 0.6, flatShading: true,
+  emissive: 0xffb877, emissiveIntensity: 1.5 });
+const doorMat = new THREE.MeshStandardMaterial({
+  color: 0xd9a468, roughness: 0.7, flatShading: true,
+  emissive: 0xff9a4a, emissiveIntensity: 0.55 });
+
+const house = new THREE.Group();
+house.position.set(3.2, 0, -1.4);
+house.rotation.y = -0.3;
+mainGroup.add(house);
+
+// tier geometry (local space)
+const HW = 4.0, HD = 2.9;              // tier-1 half width / depth
+const FLOOR_Y = 0.55, W1 = 2.15;       // floor top, tier-1 wall height
+const T1 = { eaveY: FLOOR_Y + W1 - 0.12, ridgeY: FLOOR_Y + W1 + 2.15, LE: 4.95, EAVE_Z: 3.75, RL: 3.0 };
+const HW2 = 2.5, HD2 = 2.0, W2 = 1.5;  // tier-2
+const T2base = T1.ridgeY + 0.55;  // 2nd floor sits on the kappabachi platform above the ridge
+const T2 = { eaveY: T2base + W2 - 0.12, ridgeY: T2base + W2 + 1.35, LE: 3.25, EAVE_Z: 2.55, RL: 1.85 };
+
+// stone plinth + wooden floor
+house.add(mesh(new THREE.BoxGeometry(HW * 2 + 0.6, 0.55, HD * 2 + 0.6), stonePlinth, 0, 0.275, 0));
+house.add(mesh(new THREE.BoxGeometry(HW * 2 + 0.2, 0.14, HD * 2 + 0.2), cedarDark, 0, FLOOR_Y - 0.02, 0));
+
+// cedar walls (textured) + corner posts + siding slats
+house.add(mesh(new THREE.BoxGeometry(HW * 2, W1, HD * 2), cedar, 0, FLOOR_Y + W1 / 2, 0));
+[[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => {
+  house.add(mesh(new THREE.BoxGeometry(0.34, W1 + 0.15, 0.34), cedarDark, sx * HW, FLOOR_Y + W1 / 2, sz * HD));
+});
+for (let i = 0; i < 6; i++) {
+  const y = FLOOR_Y + 0.3 + i * 0.32;
+  house.add(mesh(new THREE.BoxGeometry(HW * 2 + 0.05, 0.08, 0.05), cedarDark, 0, y, -HD - 0.01));
+  house.add(mesh(new THREE.BoxGeometry(0.05, 0.08, HD * 2 + 0.05), cedarDark, -HW - 0.01, y, 0));
+  house.add(mesh(new THREE.BoxGeometry(0.05, 0.08, HD * 2 + 0.05), cedarDark, HW + 0.01, y, 0));
+}
+
+// shoji bays on the front (+z): 4 glowing paper bays + a warm door
+function shojiBay(x, w, h, isDoor) {
+  const g = new THREE.Group();
+  const frame = M(0x2a1e15, { roughness: 0.8 });
+  g.add(mesh(new THREE.BoxGeometry(w + 0.12, 0.09, 0.08), frame, 0, h / 2 + 0.045, 0));
+  g.add(mesh(new THREE.BoxGeometry(w + 0.12, 0.09, 0.08), frame, 0, -h / 2 - 0.045, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.09, h, 0.08), frame, -(w / 2 + 0.045), 0, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.09, h, 0.08), frame, (w / 2 + 0.045), 0, 0));
+  g.add(mesh(new THREE.BoxGeometry(w, h, 0.05), isDoor ? doorMat : shojiMat, 0, 0, -0.015));
+  if (!isDoor) {
+    for (let i = -1; i <= 1; i++) g.add(mesh(new THREE.BoxGeometry(0.035, h - 0.06, 0.05), frame, i * w / 3, 0, 0.012));
+    for (let i = 0; i < 4; i++) g.add(mesh(new THREE.BoxGeometry(w - 0.04, 0.035, 0.05), frame, 0, -h / 2 + 0.22 + i * (h - 0.44) / 3, 0.012));
+  } else {
+    g.add(mesh(new THREE.BoxGeometry(0.04, h - 0.24, 0.05), frame, 0.34, 0, 0.015));
+  }
+  g.position.set(x, FLOOR_Y + 0.95, HD + 0.06);
+  house.add(g);
+  return g;
+}
+[[-3.0, 1.4, false], [-1.5, 1.4, false], [0, 1.4, false], [1.5, 1.4, false], [3.0, 1.5, true]]
+  .forEach(([x, w, isD]) => shojiBay(x, w, 1.7, isD));
+// warm light spilling from the engawa
+const houseLight = new THREE.PointLight(0xffb066, 10, 11, 2);
+houseLight.position.set(0, 1.7, HD + 0.95);
+house.add(houseLight);
+
+// wide engawa (veranda) in front of the shoji + steps to the garden
+{
+  house.add(mesh(new THREE.BoxGeometry(HW * 2 + 0.6, 0.12, 1.6), M(0x5a4232, { roughness: 0.9 }), 0, FLOOR_Y + 0.02, HD + 0.8));
+  for (let i = 0; i < 9; i++) {
+    house.add(mesh(new THREE.BoxGeometry(0.1, 0.52, 0.1), cedarDark, -HW + 0.2 + i * ((HW * 2 - 0.4) / 8), 0.26, HD + 1.5));
+  }
+  house.add(mesh(new THREE.BoxGeometry(HW * 2 + 0.5, 0.08, 0.08), cedarDark, 0, FLOOR_Y + 0.5, HD + 1.5)); // handrail
+  for (let i = 0; i < 3; i++) {
+    house.add(mesh(new THREE.BoxGeometry(1.8, 0.16, 0.5), stonePlinth, 3.0, 0.42 - i * 0.14, HD + 1.8 + i * 0.5)); // steps to the 1st-floor door
+  }
+}
+
+// ---- clean hipped roof (kawara ribs + upturned eaves, tile texture) ----
+function roofSlope(kind, o) {
+  const { eaveY, ridgeY, LE, EAVE_Z, RL } = o;
+  const flipV = (kind === -1 || kind === 2);
+  const gu = kind === 1 || kind === -1 ? 26 : 16;
+  const gv = kind === 1 || kind === -1 ? 40 : 20;
+  const cols = gv + 1;
+  const pos = [], uvA = [], idx = [];
+  const base = (u, vRaw) => {
+    const v = flipV ? -vRaw : vRaw;
+    let x, z, y;
+    if (kind === 1 || kind === -1) {
+      x = v * (LE + (RL - LE) * u);
+      z = kind * EAVE_Z * (1 - u);
+      y = eaveY + (ridgeY - eaveY) * u;
+    } else {
+      x = Math.sign(kind) * (LE + (RL - LE) * u);   // hip end sits at ±LE, not ±2·LE
+      z = v * EAVE_Z * (1 - u);
+      y = eaveY + (ridgeY - eaveY) * u;
+    }
+    const edge = 1 - u, corner = Math.abs(v);
+    y += edge * edge * 0.05 + corner * edge * 0.3;   // eave drip + upturned corners
+    x *= 1 + corner * edge * 0.04;
+    return { x, y, z };
+  };
+  const normalAt = (u, v) => {
+    const e = 0.01;
+    const A = base(u - e, v), B = base(u + e, v), C = base(u, v - e), D = base(u, v + e);
+    const du = { x: B.x - A.x, y: B.y - A.y, z: B.z - A.z };
+    const a = { x: D.x - C.x, y: D.y - C.y, z: D.z - C.z };
+    const n = new THREE.Vector3(
+      du.y * a.z - du.z * a.y, du.z * a.x - du.x * a.z, du.x * a.y - du.y * a.x).normalize();
+    if (n.y < 0) n.negate();
+    return n;
+  };
+  for (let i = 0; i <= gu; i++) {
+    const u = i / gu;
+    for (let j = 0; j <= gv; j++) {
+      const v = (j / gv) * 2 - 1;
+      const p = base(u, v);
+      const n = normalAt(u, v);
+      const vLen = Math.abs(v) * LE;
+      const rib = 0.035 * Math.pow(0.5 + 0.5 * Math.cos((vLen / 0.30) * Math.PI * 2), 1.3);
+      const slopeLen = Math.hypot(EAVE_Z, ridgeY - eaveY);
+      const s = (u * slopeLen) / 0.26;
+      const row = 0.015 * (1 - (s - Math.floor(s)));
+      const off = (rib + row) * (1 - u * 0.55);
+      pos.push(p.x + n.x * off, p.y + n.y * off, p.z + n.z * off);
+      uvA.push(u * 4, (v + 1) * 1.6);
+    }
+  }
+  for (let i = 0; i < gu; i++) {
+    for (let j = 0; j < gv; j++) {
+      const a = i * cols + j, b = (i + 1) * cols + j;
+      const c = i * cols + j + 1, d = (i + 1) * cols + j + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvA, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// build one complete hipped roof: 4 slopes + ridge cap + hip beams + fascia
+function hipRoof(o) {
+  [1, -1, 2, -2].forEach((k) => {
+    const m = new THREE.Mesh(roofSlope(k, o), tileMat);
+    house.add(m); m.castShadow = m.receiveShadow = true;
+  });
+  house.add(mesh(new THREE.BoxGeometry(o.RL * 2 + 0.5, 0.22, 0.4), ridgeMat, 0, o.ridgeY + 0.12, 0));
+  [-1, 1].forEach((s) => {
+    const end = mesh(new THREE.BoxGeometry(0.5, 0.2, 0.38), ridgeMat, s * (o.RL + 0.2), o.ridgeY + 0.32, 0);
+    end.rotation.z = -s * 0.4;
+    house.add(end);
+  });
+  [[o.LE, o.EAVE_Z], [o.LE, -o.EAVE_Z], [-o.LE, o.EAVE_Z], [-o.LE, -o.EAVE_Z]].forEach(([cx, cz]) => {
+    const p0 = new THREE.Vector3(cx, o.eaveY + 0.1, cz);
+    const p1 = new THREE.Vector3(Math.sign(cx) * o.RL, o.ridgeY + 0.1, 0);
+    const dir = p1.clone().sub(p0), len = dir.length();
+    const b = mesh(new THREE.CylinderGeometry(0.09, 0.12, len, 6), ridgeMat);
+    b.position.copy(p0).addScaledVector(dir, 0.5);
+    b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    house.add(b);
+  });
+  [o.EAVE_Z, -o.EAVE_Z].forEach((z) => {
+    house.add(mesh(new THREE.BoxGeometry(o.LE * 2 + 0.4, 0.16, 0.1), M(0x2a211a), 0, o.eaveY - 0.12, z));
+    house.add(mesh(new THREE.BoxGeometry(o.LE * 2 + 0.4, 0.14, 0.16), vermil, 0, o.eaveY + 0.05, z)); // vermilion eave beam, flush at the eave line
+  });
+  [o.LE + 0.12, -o.LE - 0.12].forEach((x) =>
+    house.add(mesh(new THREE.BoxGeometry(0.1, 0.16, o.EAVE_Z * 2 + 0.3), M(0x2a211a), x, o.eaveY - 0.12, 0)));
+}
+hipRoof(T1);
+
+// ---- kappabachi: a flat platform built on the 1st-floor roof ridge that carries the 2nd floor ----
+// (the "square thing" connecting the two floors — the 2nd story rests on this, not on the ridge tip;
+//  the internal stair lives inside this level)
+{
+  const kbBot = T1.ridgeY - 1.75, kbTop = T2base, kbH = kbTop - kbBot;  // sunk into the 1st-floor roof so the wall reads as one continuous rise
+  house.add(mesh(new THREE.BoxGeometry(5.9, kbH, 4.7), cedar, 0, kbBot + kbH / 2, 0));   // solid level
+  house.add(mesh(new THREE.BoxGeometry(6.2, 0.14, 5.0), cedarDark, 0, kbTop + 0.02, 0)); // flat floor cap
+}
+
+// ---- tier 2 (the upper hall) + its own smaller roof ----
+{
+  const t2y = T2base + W2 / 2;
+  house.add(mesh(new THREE.BoxGeometry(HW2 * 2, W2, HD2 * 2), cedar, 0, t2y, 0));
+  [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) =>
+    house.add(mesh(new THREE.BoxGeometry(0.28, W2 + 0.12, 0.28), cedarDark, sx * HW2, t2y, sz * HD2)));
+  const frame = M(0x2a1e15, { roughness: 0.8 });
+  [[-1.4, 1.2, false], [0.3, 1.1, false], [1.4, 1.0, false]].forEach(([x, w, isD]) => {
+    const h = 1.0;
+    house.add(mesh(new THREE.BoxGeometry(w + 0.1, 0.07, 0.07), frame, x, t2y + h / 2 + 0.035, HD2 + 0.05));
+    house.add(mesh(new THREE.BoxGeometry(w + 0.1, 0.07, 0.07), frame, x, t2y - h / 2 - 0.035, HD2 + 0.05));
+    house.add(mesh(new THREE.BoxGeometry(0.07, h, 0.07), frame, x - (w / 2 + 0.035), t2y, HD2 + 0.05));
+    house.add(mesh(new THREE.BoxGeometry(0.07, h, 0.07), frame, x + (w / 2 + 0.035), t2y, HD2 + 0.05));
+    house.add(mesh(new THREE.BoxGeometry(w, h, 0.05), isD ? doorMat : shojiMat, x, t2y, HD2 + 0.04));
+  });
+  hipRoof(T2);
+}
+
+// ---- hanging paper lanterns — an inn glows from its eaves ----
+function paperLantern(x, y, z, s = 1) {
+  const g = new THREE.Group();
+  const body = mesh(new THREE.SphereGeometry(0.22 * s, 10, 8),
+    M(0xffd9a0, { emissive: 0xff9a4a, emissiveIntensity: 1.7, roughness: 0.7 }), 0, 0, 0);
+  body.scale.set(1, 1.25, 1);
+  g.add(body);
+  g.add(mesh(new THREE.BoxGeometry(0.26 * s, 0.05, 0.26 * s), M(0x2a211a), 0, 0.26 * s, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.26 * s, 0.05, 0.26 * s), M(0x2a211a), 0, -0.26 * s, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.22 * s, 4), M(0x2a211a), 0, 0.4 * s, 0));
+  g.add(new THREE.PointLight(0xffa05a, 3.2, 5, 2));
+  g.position.set(x, y, z);
+  house.add(g);
+  return g;
+}
+[-3.0, -1.5, 0, 1.5].forEach((x) => paperLantern(x, T1.eaveY + 0.05, HD + 0.55, 0.9));
+paperLantern(-HW - 0.15, FLOOR_Y + 1.6, HD + 1.3, 1.15);
+paperLantern(HW + 0.15, FLOOR_Y + 1.6, HD + 1.3, 1.15);
+
+/* ============================================================
+   Ancient cherry tree — barky trunk + a crown of blossoms
+============================================================ */
+const tree = new THREE.Group();
+tree.position.set(-2.8, 0, -2.0);
+tree.rotation.y = 0.5;
+mainGroup.add(tree);
+
+const barkMat = M(0xffffff, { map: barkTexture(), roughness: 0.98, flatShading: false });
+const barkDarkMat = M(0x3a2c22, { roughness: 1, flatShading: false });
+const CANOPY = new THREE.Vector3(0.7, 3.7, 0.3);
+
+// trunk — slim, gently curving, tapering hard toward the crown (real sakura proportions)
+tree.add(mesh(taperedTube([
+  new THREE.Vector3(0, -0.18, 0),
+  new THREE.Vector3(0.10, 0.95, 0.06),
+  new THREE.Vector3(0.28, 1.95, 0.10),
+  new THREE.Vector3(0.5, 2.95, 0.10)
+], 0.42, 0.17, 32, 44, 0), barkMat));
+// root flares spreading at the base
+for (let i = 0; i < 5; i++) {
+  const a = (i / 5) * Math.PI * 2 + 0.4;
+  tree.add(mesh(taperedTube([
+    new THREE.Vector3(Math.cos(a) * 0.28, 0.05, Math.sin(a) * 0.28),
+    new THREE.Vector3(Math.cos(a) * 0.7, -0.02, Math.sin(a) * 0.7),
+    new THREE.Vector3(Math.cos(a) * 0.95, -0.15, Math.sin(a) * 0.95)
+  ], 0.22, 0.07, 10, 8, 0), barkMat));
+}
+// branching hub — a modest node the limbs grow out of
+{
+  const hub = mesh(new THREE.IcosahedronGeometry(0.34, 1), barkMat, 0.5, 2.98, 0.10);
+  hub.scale.set(1.05, 0.95, 1.0);
+  tree.add(hub);
+}
+// main limbs — slim, reaching wide so the crown fans out
+const limbs = [
+  [[0.5, 2.9, 0.10], [1.4, 3.5, 1.1], [2.4, 4.2, 1.6]],
+  [[0.52, 2.95, 0.08], [1.5, 3.5, -0.8], [2.2, 4.1, -1.5]],
+  [[0.46, 2.9, 0.12], [-0.4, 3.5, 1.2], [-1.4, 4.2, 1.7]],
+  [[0.46, 2.95, 0.08], [-0.2, 3.5, -1.1], [-1.2, 4.2, -1.6]],
+  [[0.52, 3.0, 0.10], [0.7, 4.0, 0.4], [0.85, 5.0, 0.45]],
+  [[0.48, 2.92, 0.10], [0.2, 3.6, 0.9], [0.4, 4.5, 1.4]],
+  [[0.5, 2.92, 0.08], [1.0, 3.7, 0.9], [1.6, 4.6, 1.3]],
+  [[0.46, 2.9, 0.10], [-1.0, 3.7, 0.1], [-1.7, 4.5, -0.5]]
+];
+limbs.forEach((pts, i) => {
+  tree.add(mesh(taperedTube(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    0.18, 0.06, 16, 20, 0), i % 2 ? barkMat : barkDarkMat));
+});
+// secondary branches — slim twigs filling the gaps, all reaching into the crown
+const subs = [
+  [[0.9, 3.3, 0.7], [1.7, 3.9, 1.6], [2.5, 4.4, 2.1]],
+  [[0.95, 3.35, -0.4], [1.9, 4.0, -1.2], [2.5, 4.5, -1.8]],
+  [[0.2, 3.35, 0.8], [-0.8, 4.0, 1.8], [-1.7, 4.5, 2.2]],
+  [[0.2, 3.35, -0.6], [-0.5, 4.1, -1.5], [-1.3, 4.5, -2.0]],
+  [[0.6, 3.6, 0.2], [0.4, 4.5, 1.2], [0.6, 5.1, 1.5]],
+  [[0.7, 3.6, -0.1], [1.2, 4.5, -0.8], [1.7, 5.0, -1.3]],
+  [[0.5, 3.5, 0.5], [0.1, 4.4, 1.5], [-0.4, 4.9, 1.9]],
+  [[0.5, 3.5, -0.4], [0.9, 4.4, -1.1], [1.3, 4.9, -1.5]],
+  [[0.55, 3.7, 0.05], [1.4, 4.6, 0.5], [1.9, 5.0, 0.9]],
+  [[0.85, 3.4, 0.3], [1.5, 4.2, 0.6], [2.0, 4.8, 0.9]],
+  [[0.8, 3.4, 0.5], [0.3, 4.3, 1.1], [0.1, 4.9, 1.5]],
+  [[0.75, 3.45, -0.2], [0.2, 4.3, -0.9], [-0.2, 4.8, -1.4]],
+  [[0.65, 3.5, 0.0], [-0.3, 4.4, 0.6], [-0.9, 4.9, 1.0]],
+  [[0.7, 3.5, -0.1], [1.3, 4.3, -0.4], [1.7, 4.8, -0.8]],
+  [[0.6, 3.55, 0.1], [0.5, 4.5, -0.3], [0.6, 5.0, -0.7]],
+  [[0.55, 3.5, 0.2], [-0.6, 4.3, -0.3], [-1.1, 4.8, -0.9]]
+];
+subs.forEach((pts, i) => {
+  tree.add(mesh(taperedTube(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    0.09, 0.032, 10, 14, 0), i % 2 ? barkDarkMat : barkMat));
+});
+// keep the low-poly wood SOLID: bark must not self-shadow (the coarse shadow map turns it
+// into a per-triangle acne checkerboard); it still casts its shadow onto the ground
+// keep the low-poly wood reading as SOLID: no self-shadow acne on the bark; it still casts onto the ground
+tree.traverse((o) => { if (o.isMesh && (o.material === barkMat || o.material === barkDarkMat)) o.receiveShadow = false; });
+
+// ---- crown: a dense spray of individual 5-petal blossoms ----
+// The single sakura petal outline (local 2D) — shared by the tree blossoms AND the
+// falling petals, so a falling petal is exactly one tree petal (same shape + cup).
+const SAKURA_PETAL = [
+  [0.14, 0.00],   // pulled back from the centre so the stamen core shows through
+  [0.21, 0.10],
+  [0.28, 0.17],
+  [0.36, 0.22],
+  [0.45, 0.25],
+  [0.54, 0.26],
+  [0.62, 0.24],
+  [0.68, 0.20],
+  [0.71, 0.14],
+  [0.71, 0.07],
+  [0.68, 0.02],
+  [0.65, 0.00],   // shallow, rounded cleft at the tip (soft, not a sharp notch)
+  [0.68, -0.05],
+  [0.71, -0.12],
+  [0.71, -0.19],
+  [0.68, -0.24],
+  [0.62, -0.28],
+  [0.54, -0.29],
+  [0.45, -0.28],
+  [0.36, -0.26],
+  [0.28, -0.21],
+  [0.21, -0.12],
+];
+function blossomGeo() {
+  const pos = [], idx = [];
+  const P = 5;
+  const petal = SAKURA_PETAL;
+  for (let p = 0; p < P; p++) {
+    const ang = (p / P) * Math.PI * 2;
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const base = pos.length / 3;
+    for (const [px, py] of petal) {
+      const r = px;
+      const oy = py * 0.5 + r * r * 0.16;   // soft cup: rounds the petal into a 3D dome
+      pos.push(ca * r, oy, sa * r);
+    }
+    // fan-fill the petal from its centre point (index `base`)
+    for (let k = 1; k < petal.length - 1; k++) idx.push(base, base + k, base + k + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// Green sepals poking out between the petals + a small red stamen core at the centre.
+// Colours are baked as vertex colours (green sepals, red core) so one instanced mesh
+// can carry both; the per-instance colour stays white so the vertex colours show as-is.
+function sepalGeo() {
+  const pos = [], col = [], idx = [];
+  const P = 5;
+  const gA = [0.82, 0.40, 0.58];   // sepal — deeper pink (reads as full bloom, not green)
+  const gB = [0.70, 0.30, 0.50];   // darker sepal tip
+  const rd = [0.62, 0.18, 0.34];   // stamen core — deep red-pink
+  const rd2 = [0.74, 0.26, 0.42];  // brighter core centre
+  const addV = (x, y, z, c) => { pos.push(x, y, z); col.push(c[0], c[1], c[2]); return pos.length / 3 - 1; };
+  // 5 short sepals, offset by half a petal step so they peek softly between the petals
+  for (let p = 0; p < P; p++) {
+    const ang = (p / P) * Math.PI * 2 + Math.PI / P;
+    const ca = Math.cos(ang), sa = Math.sin(ang);
+    const px = -sa, pz = ca;                       // perpendicular (sepal width) direction
+    const pt = (r, w, y) => [ca * r + px * w, y, sa * r + pz * w];
+    const [ix, iy, iz] = pt(0.10, 0, -0.10);
+    const [lx, ly, lz] = pt(0.40, 0.09, -0.05);
+    const [tx, ty, tz] = pt(0.72, 0, -0.13);
+    const [rx, ry, rz] = pt(0.40, -0.09, -0.05);
+    const i0 = addV(ix, iy, iz, gA);
+    const i1 = addV(lx, ly, lz, gA);
+    const i2 = addV(tx, ty, tz, gB);
+    const i3 = addV(rx, ry, rz, gA);
+    idx.push(i0, i1, i2, i0, i2, i3);
+  }
+  // stamen core: small red disc just above the petal base, visible through the centre gap
+  const cc = addV(0, 0.05, 0, rd2);
+  const ring = 12, first = pos.length / 3;
+  for (let k = 0; k < ring; k++) {
+    const a = (k / ring) * Math.PI * 2;
+    const r = 0.15 + (k % 2) * 0.03;
+    addV(Math.cos(a) * r, 0.05, Math.sin(a) * r, rd);
+  }
+  for (let k = 0; k < ring; k++) idx.push(cc, first + k, first + ((k + 1) % ring));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// A single rounded sakura petal (soft-edged, gentle cup) — used for the falling
+// petals and the ones strewn on the ground, so nothing reads as a flat square.
+function fallPetalGeo() {
+  const pos = [], idx = [];
+  for (const [px, py] of SAKURA_PETAL) {
+    const oy = py * 0.5 + px * px * 0.16;   // identical cup to the tree petals
+    pos.push(px, oy, 0);
+  }
+  for (let k = 1; k < SAKURA_PETAL.length - 1; k++) idx.push(0, k, k + 1);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+{
+  // cherry-blossom palette: mostly soft / light pink, occasionally a deeper pink
+  const pinks = [0xfde9f2, 0xfbdcec, 0xf8cfe0, 0xf4b8d2, 0xf4b8d2, 0xef9fc3, 0xef9fc3, 0xe78db7, 0xdd78a4];
+  const colP = pinks.map((c) => new THREE.Color(c));
+  const cLight = new THREE.Color(0xfdeef5);
+  const clusters = [];
+  // anchor a blossom puff at EVERY branch tip so no limb is left bare
+  for (const pts of [...limbs, ...subs]) {
+    const e = pts[2];
+    clusters.push(new THREE.Vector3(e[0], e[1], e[2]));
+  }
+  // plus random fill through the whole canopy volume
+  for (let c = 0; c < 30; c++) {
+    const dir = new THREE.Vector3(rand() - 0.5, (rand() - 0.5) * 0.6, rand() - 0.5).normalize();
+    const rr = Math.pow(rand(), 0.5) * 1.5;
+    const p = CANOPY.clone().addScaledVector(dir, rr * 2.0);
+    p.y = Math.max(p.y, 2.2);
+    clusters.push(p);
+  }
+  // full-bloom: a dense, solid cloud of rounded blossoms — no balls, no spiky stars
+  const N = 4200;
+  // MATTE petals — fully rough, no metal, and envMapIntensity 0 so they never
+  // pick up a glossy sheen / reflection when the sun or sky-light hits them.
+  const blossoms = new THREE.InstancedMesh(blossomGeo(),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0, flatShading: false, side: THREE.DoubleSide }), N);
+  const sepals = new THREE.InstancedMesh(sepalGeo(),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0, flatShading: false, side: THREE.DoubleSide, vertexColors: true }), N);
+  const d = new THREE.Object3D();
+  const tmpC = new THREE.Color();
+  for (let i = 0; i < N; i++) {
+    const cl = clusters[i % clusters.length];
+    const ox = (rand() - 0.5) + (rand() - 0.5);
+    const oy = ((rand() - 0.5) + (rand() - 0.5)) * 0.55;
+    const oz = (rand() - 0.5) + (rand() - 0.5);
+    d.position.set(cl.x + ox * 0.72, Math.max(2.05, cl.y + oy * 0.72), cl.z + oz * 0.72);
+    d.rotation.set(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI);
+    d.scale.setScalar(0.14 + rand() * 0.22);
+    d.updateMatrix();
+    blossoms.setMatrixAt(i, d.matrix);
+    sepals.setMatrixAt(i, d.matrix);
+    tmpC.copy(colP[Math.floor(rand() * colP.length)]);
+    if (d.position.y > 4.1) tmpC.lerp(cLight, 0.35);        // sun-lit upper blossoms
+    else if (d.position.y < 2.7) tmpC.multiplyScalar(0.82); // shaded underside
+    blossoms.setColorAt(i, tmpC);
+  }
+  blossoms.castShadow = true;
+  blossoms.instanceMatrix.needsUpdate = true;
+  if (blossoms.instanceColor) blossoms.instanceColor.needsUpdate = true;
+  sepals.instanceMatrix.needsUpdate = true;
+  tree.add(blossoms);
+  tree.add(sepals);
+
+  // leafy canopy (summer / autumn) — real flat leaves in the blossom spots, with
+  // per-instance foliage color (recolored per season: green vs orange/red/brown)
+  const leafGeo = makeLeafGeo();
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0, flatShading: false, side: THREE.DoubleSide });
+  const leafCanopy = new THREE.InstancedMesh(leafGeo, leafMat, N);
+  {
+    const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+    for (let i = 0; i < N; i++) {
+      blossoms.getMatrixAt(i, _m);
+      _m.decompose(_p, _q, _s);
+      _s.multiplyScalar(randRange(0.8, 1.5));   // vary leaf size
+      _m.compose(_p, _q, _s);
+      leafCanopy.setMatrixAt(i, _m);
+    }
+    leafCanopy.instanceMatrix.needsUpdate = true;
+  }
+  leafCanopy.castShadow = true;
+  leafCanopy.visible = false;
+  tree.add(leafCanopy);
+
+  // winter: soft snow mounds resting along the bare branches (mid-points + tips)
+  const treeSnowGeo = new THREE.IcosahedronGeometry(0.16, 1);
+  treeSnowGeo.scale(1, 0.5, 1);   // flattened mounds, not balls
+  const branchPts = [];
+  for (const pts of [...limbs, ...subs]) branchPts.push(pts[1], pts[2]);
+  const treeSnow = new THREE.InstancedMesh(treeSnowGeo,
+    new THREE.MeshStandardMaterial({ color: 0xe2eaf3, roughness: 1, metalness: 0, flatShading: false }), branchPts.length * 2);
+  {
+    const d = new THREE.Object3D();
+    let j = 0;
+    for (const bp of branchPts) {
+      for (let k = 0; k < 2; k++) {
+        d.position.set(bp[0] + (rand() - 0.5) * 0.28, bp[1] + 0.05, bp[2] + (rand() - 0.5) * 0.28);
+        d.rotation.set(randRange(-0.25, 0.25), rand() * 6.28, randRange(-0.25, 0.25));
+        d.scale.set(randRange(0.7, 1.5), randRange(0.5, 0.9), randRange(0.7, 1.5));
+        d.updateMatrix();
+        treeSnow.setMatrixAt(j, d.matrix); j++;
+      }
+    }
+    treeSnow.instanceMatrix.needsUpdate = true;
+  }
+  treeSnow.receiveShadow = true;
+  treeSnow.visible = false;
+  tree.add(treeSnow);
+  SREF.treeSnow = treeSnow;
+
+  // spring-only ground dressing: blossom dust + petals strewn on the lawn
+  const springGround = new THREE.Group();
+  const dust = new THREE.Mesh(
+    new THREE.CircleGeometry(3.2, 24),
+    new THREE.MeshStandardMaterial({ color: 0xf0b6d0, transparent: true, opacity: 0.3, roughness: 1, side: THREE.DoubleSide }));
+  dust.rotation.x = -Math.PI / 2;
+  dust.position.set(CANOPY.x, 0.05, CANOPY.z);
+  springGround.add(dust);
+  for (let i = 0; i < 22; i++) {
+    const a = rand() * Math.PI * 2, r = randRange(0.5, 3.8);
+    const petal = new THREE.Mesh(fallPetalGeo(),
+      new THREE.MeshStandardMaterial({ color: 0xf0a4c0, side: THREE.DoubleSide, roughness: 1 }));
+    petal.scale.setScalar(randRange(0.2, 0.34));
+    petal.position.set(CANOPY.x + Math.cos(a) * r, 0.03, CANOPY.z + Math.sin(a) * r * 0.8);
+    petal.rotation.set(-Math.PI / 2 + randRange(-0.25, 0.25), 0, rand() * 3);
+    springGround.add(petal);
+  }
+  tree.add(springGround);
+
+  SREF.blossoms = blossoms;
+  SREF.sepals = sepals;
+  SREF.leafCanopy = leafCanopy;
+  SREF.leafMat = leafMat;
+  SREF.springGround = springGround;
+}
+
+/* ============================================================
+   Falling petals — instanced, drifting with the wind
+============================================================ */
+const PETAL_N = 300;
+tree.updateWorldMatrix(true, false);
+const CANOPY_W = tree.localToWorld(CANOPY.clone());   // world-space centre of the bloom
+const petalMesh = new THREE.InstancedMesh(
+  fallPetalGeo(),
+  new THREE.MeshStandardMaterial({
+    color: 0xf2a0c0, side: THREE.DoubleSide, roughness: 1, metalness: 0, envMapIntensity: 0, flatShading: false,
+    emissive: 0xf2a0ba, emissiveIntensity: 0.08
+  }), PETAL_N);
+petalMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+scene.add(petalMesh);
+const petalData = [];
+// per-season behaviour of the falling-particle field (set by applySeason):
+// sakura petals / autumn leaves / winter snow / none
+const petalMode = { visible: true, fallMul: 1, swayMul: 1, scaleMul: 1, spinMul: 1, palette: null };
+// (re)spawn a particle inside the canopy, drifting outward + down toward the ground
+function seedPetal(p) {
+  const a = rand() * Math.PI * 2, rr = Math.pow(rand(), 0.6) * 2.4;
+  p.ox = CANOPY_W.x + Math.cos(a) * rr;
+  p.oz = CANOPY_W.z + Math.sin(a) * rr;
+  p.oy = CANOPY_W.y + randRange(-0.9, 0.9);
+  const outAng = Math.atan2(p.oz - CANOPY_W.z, p.ox - CANOPY_W.x) + randRange(-0.7, 0.7);
+  const spd = randRange(0.25, 0.85);
+  p.vx = Math.cos(outAng) * spd;
+  p.vz = Math.sin(outAng) * spd;
+  p.fall = randRange(0.35, 0.8);
+  p.x = p.ox; p.y = p.oy; p.z = p.oz;
+}
+// (re)seed the whole field — called at boot and again on every season change
+function initPetals() {
+  const d = new THREE.Object3D();
+  const _pc = new THREE.Color();
+  for (let i = 0; i < PETAL_N; i++) {
+    const p = petalData[i] || (petalData[i] = {
+      ox: 0, oz: 0, oy: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, fall: 0.5,
+      amp: randRange(0.15, 0.5), fr: randRange(0.6, 1.4), ph: rand() * 6.28,
+      rs1: randRange(-2, 2), rs2: randRange(-2.5, 2.5), sc: randRange(0.15, 0.28)
+    });
+    seedPetal(p);
+    const prog = rand();
+    p.y = p.oy - prog * (p.oy - 0.15);
+    p.x = p.ox + p.vx * prog * 4;
+    p.z = p.oz + p.vz * prog * 4;
+    d.position.set(p.x, p.y, p.z);
+    d.rotation.set(p.ph, p.ph * 1.3, 0);
+    d.scale.setScalar(p.sc * petalMode.scaleMul);
+    d.updateMatrix();
+    petalMesh.setMatrixAt(i, d.matrix);
+    if (petalMode.palette) {
+      _pc.setHex(petalMode.palette[Math.floor(rand() * petalMode.palette.length)]);
+      petalMesh.setColorAt(i, _pc);
+    }
+  }
+  petalMesh.instanceMatrix.needsUpdate = true;
+  if (petalMesh.instanceColor) petalMesh.instanceColor.needsUpdate = true;
+}
+initPetals();
+const _pd = new THREE.Object3D();
+function updatePetals(t, dt) {
+  if (!petalMode.visible) return;
+  for (let i = 0; i < PETAL_N; i++) {
+    const p = petalData[i];
+    p.y -= p.fall * petalMode.fallMul * dt;
+    p.x += (p.vx + Math.sin(t * p.fr + p.ph) * p.amp * 0.3 * petalMode.swayMul) * dt;
+    p.z += (p.vz + Math.cos(t * p.fr * 0.8 + p.ph) * p.amp * 0.3 * petalMode.swayMul) * dt;
+    if (p.y < 0.15) seedPetal(p);            // reached the ground -> drop again from the canopy
+    _pd.position.set(p.x, p.y, p.z);
+    _pd.rotation.set((t * p.rs1 + Math.sin(t * 3 + p.ph) * 0.7) * petalMode.spinMul, t * p.rs2 * petalMode.spinMul, Math.sin(t * 2.3 + p.ph) * 0.5 * petalMode.spinMul);
+    _pd.scale.setScalar(p.sc * petalMode.scaleMul);
+    _pd.updateMatrix();
+    petalMesh.setMatrixAt(i, _pd.matrix);
+  }
+  petalMesh.instanceMatrix.needsUpdate = true;
+}
+
+/* ============================================================
+   Falling soil debris — the floating island sheds earth from its underside
+============================================================ */
+const DEB_N = 260;
+const debris = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.05, 1),
+  new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), DEB_N);
+debris.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+mainGroup.add(debris);
+const debData = [];
+function seedDeb(p) {
+  const a = rand() * Math.PI * 2;
+  const k = randRange(0.15, 0.92);
+  const sy = UNDER_TOP_Y + (UNDER_TIP_Y - UNDER_TOP_Y) * k;
+  const r = underR(a, sy) * 1.03;
+  p.x = Math.cos(a) * r;
+  p.z = Math.sin(a) * r;
+  p.sy = sy;
+  p.y = sy;
+  p.sp = randRange(0.6, 1.7);
+  p.sc = randRange(0.5, 1.4);
+  p.rs1 = randRange(-3, 3), p.rs2 = randRange(-3, 3);
+}
+{
+  const d = new THREE.Object3D();
+  const tones = [0x4c3b2d, 0x5a4433, 0x6b5642, 0x71604a].map((h) => new THREE.Color(h));
+  for (let i = 0; i < DEB_N; i++) {
+    const p = { x: 0, z: 0, sy: 0, y: 0, sp: 1, sc: 1, rs1: 0, rs2: 0 };
+    seedDeb(p);
+    p.y = p.sy - randRange(0, 4);   // pre-populate part-way down the fall
+    debData.push(p);
+    d.position.set(p.x, p.y, p.z);
+    d.rotation.set(p.rs1, p.rs2, 0);
+    d.scale.setScalar(p.sc);
+    d.updateMatrix();
+    debris.setMatrixAt(i, d.matrix);
+    debris.setColorAt(i, tones[Math.floor(rand() * tones.length)]);
+  }
+  debris.instanceMatrix.needsUpdate = true;
+  if (debris.instanceColor) debris.instanceColor.needsUpdate = true;
+}
+const _dd = new THREE.Object3D();
+function updateDebris(t, dt) {
+  for (let i = 0; i < DEB_N; i++) {
+    const p = debData[i];
+    p.y -= p.sp * dt;
+    if (p.y < p.sy - 4) seedDeb(p);   // shed a few units below the rock face, then respawn
+    _dd.position.set(p.x, p.y, p.z);
+    _dd.rotation.set(t * p.rs1, t * p.rs2, 0);
+    _dd.scale.setScalar(p.sc);
+    _dd.updateMatrix();
+    debris.setMatrixAt(i, _dd.matrix);
+  }
+  debris.instanceMatrix.needsUpdate = true;
+}
+// update each satellite's own shed-earth debris (in the island's local space)
+function updateSatDebris(t, dt) {
+  for (const { deb, data, scale } of satDebList) {
+    for (let i = 0; i < data.length; i++) {
+      const p = data[i];
+      p.y -= p.sp * dt;
+      if (p.y < p.sy - 3) {
+        const a = rand() * Math.PI * 2, k = randRange(0.2, 0.85);
+        p.sy = -0.4 * scale - k * 1.7 * scale;
+        const rr = (1 - k * 0.8) * scale * 1.03;
+        p.x = Math.cos(a) * rr; p.z = Math.sin(a) * rr; p.y = p.sy;
+      }
+      _sdd.position.set(p.x, p.y, p.z);
+      _sdd.rotation.set(t * p.r1, t * p.r2, 0);
+      _sdd.scale.setScalar(p.sc);
+      _sdd.updateMatrix();
+      deb.setMatrixAt(i, _sdd.matrix);
+    }
+    deb.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/* ============================================================
+   Koi pond — ripples, arched bridge, koi, lotus
+============================================================ */
+const POND = new THREE.Vector3(-4.7, 0, 3.6);
+const POND_R = 2.5;
+{
+  // basin wall + bed
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(POND_R + 0.08, POND_R - 0.15, 0.55, 40, 1, true),
+    M(0x4a3b2e, { side: THREE.DoubleSide, roughness: 1 }));
+  wall.position.set(POND.x, 0.12, POND.z);
+  mainGroup.add(wall);
+  const bed = new THREE.Mesh(new THREE.CircleGeometry(POND_R, 40), M(0x14405a, { roughness: 0.35, metalness: 0.1 }));
+  bed.rotation.x = -Math.PI / 2;
+  bed.position.set(POND.x, 0.05, POND.z);
+  bed.receiveShadow = true;
+  mainGroup.add(bed);
+}
+// animated water surface
+const water = (() => {
+  const g = new THREE.RingGeometry(0.01, POND_R, 48, 8);
+  g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({
+    color: 0x2f86a8, roughness: 0.12, metalness: 0,
+    transparent: true, opacity: 0.78, clearcoat: 1, clearcoatRoughness: 0.15
+  }));
+  m.position.set(POND.x, 0.22, POND.z);
+  m.receiveShadow = true;
+  mainGroup.add(m);
+  return m;
+})();
+const waterBase = water.geometry.attributes.position.array.slice();
+let waterY = 0;
+// capture the live water material so the season system can freeze/thaw it
+SREF.waterMat = water.material;
+SREF.waterOrig = {
+  color: water.material.color.getHex(), roughness: water.material.roughness,
+  opacity: water.material.opacity, clearcoat: water.material.clearcoat,
+  clearcoatRoughness: water.material.clearcoatRoughness
+};
+function updateWater(t) {
+  if (SREF.ice) return;                     // frozen in winter — no ripples
+  const p = water.geometry.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = waterBase[i * 3] + POND.x, z = waterBase[i * 3 + 2] + POND.z;
+    waterY = 0.02 * (Math.sin(x * 1.9 + t * 1.4) + Math.cos(z * 1.7 + t * 1.1) + 0.5 * Math.sin((x - z) * 1.1 + t * 0.8));
+    p.setY(i, waterY);
+  }
+  p.needsUpdate = true;
+  water.geometry.computeVertexNormals();
+}
+// rim stones
+{
+  const rimMats = [M(0x6b6f66), M(0x5d6157), M(0x777b72)];
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2 + randRange(-0.08, 0.08);
+    const s = mesh(new THREE.DodecahedronGeometry(randRange(0.26, 0.5), 0), rimMats[i % 3]);
+    s.position.set(POND.x + Math.cos(a) * (POND_R + 0.15), 0.06, POND.z + Math.sin(a) * (POND_R + 0.05));
+    s.scale.set(randRange(0.8, 1.3), 0.55, randRange(0.8, 1.3));
+    s.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    mainGroup.add(s);
+  }
+}
+// low arched stone bridge across the pond
+{
+  const stone = M(0x83817b, { roughness: 0.95 });
+  const cx = POND.x, cz = POND.z, RX = 2.62, RY = 1.15, Y0 = 0.1;
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(RX, 0.34, 7, 22, Math.PI), stone);
+  arch.scale.y = RY / RX;
+  arch.position.set(cx, Y0, cz);
+  arch.castShadow = arch.receiveShadow = true;
+  mainGroup.add(arch);
+  const plankMat = M(0x6d5643);
+  for (let i = 0; i < 12; i++) {
+    const th = Math.PI * (0.07 + 0.86 * i / 11);
+    const x = cx + RX * Math.cos(th);
+    const y = Y0 + 1.32 * Math.sin(th) + 0.03;
+    const plank = mesh(new THREE.BoxGeometry(0.52, 0.07, 0.98), plankMat, x, y, cz);
+    plank.rotation.z = Math.atan2(RY * Math.cos(th), -RX * Math.sin(th));
+    mainGroup.add(plank);
+  }
+  // rails
+  [-0.44, 0.44].forEach((dz) => {
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(RX, 0.04, 5, 22, Math.PI), stone);
+    rail.scale.y = RY / RX;
+    rail.position.set(cx, Y0 + 0.34, cz + dz);
+    rail.castShadow = true;
+    mainGroup.add(rail);
+    for (let i = 0; i < 5; i++) {
+      const th = Math.PI * (0.12 + 0.76 * i / 4);
+      const x = cx + RX * Math.cos(th);
+      const y = Y0 + 1.28 * Math.sin(th);
+      mainGroup.add(mesh(new THREE.BoxGeometry(0.05, 0.3, 0.05), stone, x, y + 0.1, cz + dz));
+    }
+  });
+}
+// lotus pads + bud
+{
+  const padMat = M(0x4f7d45, { roughness: 0.8 });
+  const spots = [[-1.4, 1.2, 0.3], [0.9, -1.5, 0.34], [1.5, 1.1, 0.26], [-0.8, -1.8, 0.32]];
+  spots.forEach(([dx, dz, s]) => {
+    const pad = mesh(new THREE.CylinderGeometry(s, s * 1.12, 0.03, 12), padMat, POND.x + dx, 0.245, POND.z + dz);
+    pad.castShadow = false;
+    mainGroup.add(pad);
+  });
+  const bud = mesh(new THREE.ConeGeometry(0.09, 0.22, 6), M(0xec93b4, { roughness: 0.7 }), POND.x + 0.3, 0.36, POND.z - 0.6);
+  mainGroup.add(bud);
+  // petals floating on the water
+  for (let i = 0; i < 8; i++) {
+    const a = rand() * Math.PI * 2, r = randRange(0.3, 2.0);
+    const fl = new THREE.Mesh(fallPetalGeo(),
+      new THREE.MeshStandardMaterial({ color: 0xf2a8c6, side: THREE.DoubleSide, roughness: 1 }));
+    fl.scale.setScalar(randRange(0.16, 0.26));
+    fl.position.set(POND.x + Math.cos(a) * r, 0.248, POND.z + Math.sin(a) * r * 0.85);
+    fl.rotation.set(-Math.PI / 2 + randRange(-0.25, 0.25), 0, rand() * 3);
+    mainGroup.add(fl);
+  }
+}
+// koi
+const koi = [];
+{
+  const schemes = [
+    { body: 0xe2702e, patch: 0xf2ede2, n: 2 },
+    { body: 0xe8e4da, patch: 0xd96a2a, n: 2 },
+    { body: 0xd94f35, patch: 0xe8e4da, n: 2 },
+    { body: 0xe2702e, patch: 0x3a2e28, n: 1 }
+  ];
+  schemes.forEach((sc, i) => {
+    const g = new THREE.Group();
+    const bodyMat = M(sc.body, { roughness: 0.5 });
+    const patchMat = M(sc.patch, { roughness: 0.5 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), bodyMat);
+    body.scale.set(1.75, 0.8, 0.9);
+    g.add(body);
+    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), bodyMat);
+    snout.position.set(0.27, 0, 0);
+    snout.scale.set(1.4, 0.85, 0.85);
+    g.add(snout);
+    for (let p = 0; p < sc.n; p++) {
+      const patch = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 6), patchMat);
+      patch.position.set(p ? -0.08 : 0.08, 0.05, p ? -0.09 : 0.1);
+      patch.scale.set(1.1, 0.5, 0.85);
+      g.add(patch);
+    }
+    const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.11, 4), bodyMat);
+    dorsal.position.set(0.03, 0.13, 0);
+    dorsal.scale.z = 0.45;
+    g.add(dorsal);
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(-0.25, 0, 0);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 5), bodyMat);
+    tail.rotation.z = -Math.PI / 2;
+    tail.position.x = -0.11;
+    tail.scale.z = 0.35;
+    tailPivot.add(tail);
+    g.add(tailPivot);
+    g.scale.setScalar(1.15);
+    g.castShadow = false;
+    mainGroup.add(g);
+    koi.push({
+      g, tailPivot,
+      r: 0.75 + i * 0.36,
+      y: 0.11 + i * 0.02,
+      spd: (0.32 + i * 0.09) * (i % 2 ? 1 : -1),
+      ph: i * 1.7,
+      angle: 0
+    });
+  });
+}
+function updateKoi(t) {
+  for (const k of koi) {
+    const a = k.ph + t * k.spd;
+    k.angle = a;
+    const x = POND.x + Math.cos(a) * k.r;
+    const z = POND.z + Math.sin(a) * k.r * 0.75;
+    k.g.position.set(x, k.y, z);
+    const vx = -Math.sin(a) * k.r * k.spd, vz = Math.cos(a) * k.r * 0.75 * k.spd;
+    k.g.rotation.y = -Math.atan2(vz, vx);
+    k.tailPivot.rotation.y = Math.sin(t * 7 + k.ph * 3) * 0.55;
+  }
+}
+
+/* ============================================================
+   Stone path slabs, stone lanterns, fences, boulders
+============================================================ */
+{
+  const stoneMats = [M(0x8d8a82), M(0x7f7c74), M(0x96938a)];
+  for (let i = 0; i < 20; i++) {
+    const t = i / 19;
+    const p = pathCurve.getPointAt(t);
+    const tan = pathCurve.getTangentAt(t);
+    const px = -tan.z, pz = tan.x;
+    const off = (i % 2 ? 1 : -1) * 0.16;
+    const s = mesh(new THREE.CylinderGeometry(randRange(0.4, 0.58), randRange(0.46, 0.64), 0.16, 9), stoneMats[i % 3]);
+    s.position.set(p.x + px * off, surfY(p.x, p.z) + 0.08, p.z + pz * off);
+    s.rotation.y = rand() * 3;
+    s.rotation.x = randRange(-0.06, 0.06);
+    mainGroup.add(s);
+  }
+}
+
+function stoneLantern(x, z) {
+  const g = new THREE.Group();
+  const stone = M(0x6e7278, { roughness: 1 });
+  g.add(mesh(new THREE.BoxGeometry(0.44, 0.16, 0.44), stone, 0, 0.08, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.5, 7), stone, 0, 0.41, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.4, 0.08, 0.4), stone, 0, 0.7, 0));
+  // fire box: 4 corner posts + glowing core
+  const core = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.26),
+    new THREE.MeshStandardMaterial({ color: 0xffd9a8, emissive: 0xffa860, emissiveIntensity: 1.9, roughness: 0.6 }));
+  core.position.y = 0.94;
+  g.add(core);
+  [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) =>
+    g.add(mesh(new THREE.BoxGeometry(0.06, 0.36, 0.06), stone, sx * 0.17, 0.94, sz * 0.17)));
+  g.add(mesh(new THREE.BoxGeometry(0.5, 0.08, 0.5), stone, 0, 1.16, 0));
+  const roof = mesh(new THREE.ConeGeometry(0.4, 0.26, 4), stone, 0, 1.35, 0);
+  roof.rotation.y = Math.PI / 4;
+  g.add(roof);
+  g.add(mesh(new THREE.SphereGeometry(0.06, 6, 5), stone, 0, 1.53, 0));
+  const l = new THREE.PointLight(0xffa860, 4.5, 5.5, 2);
+  l.position.y = 0.94;
+  g.add(l);
+  g.position.set(x, 0, z);
+  mainGroup.add(g);
+}
+stoneLantern(2.8, 1.5);
+stoneLantern(-1.7, 5.7);
+
+// bamboo fence along the back arc
+{
+  const bamboo = M(0x7d8f4a, { roughness: 0.9 });
+  const postPts = [];
+  const N = 12;
+  for (let i = 0; i < N; i++) {
+    const a = THREE.MathUtils.degToRad(200 + i * (130 / (N - 1)));
+    const x = Math.cos(a) * 8.3, z = Math.sin(a) * 8.3;
+    mainGroup.add(mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.05, 6), bamboo, x, 0.52, z));
+    postPts.push(new THREE.Vector3(x, 0, z));
+  }
+  [0.45, 0.82].forEach((y) => {
+    const curve = new THREE.CatmullRomCurve3(postPts.map(p => new THREE.Vector3(p.x, y, p.z)));
+    mainGroup.add(mesh(new THREE.TubeGeometry(curve, 24, 0.028, 5), bamboo));
+  });
+}
+// boulders + shrubs
+{
+  const boulder = [M(0x6e6a60), M(0x61705a)];
+  [[0.6, 2.9], [-6.9, 1.2], [6.4, -4.9]].forEach(([x, z], i) => {
+    const b = mesh(new THREE.DodecahedronGeometry(randRange(0.5, 0.85), 0), boulder[i % 2]);
+    b.position.set(x, 0.15, z);
+    b.scale.y = 0.65;
+    b.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    mainGroup.add(b);
+  });
+  const shrubMat = [M(0x46603a), M(0x52703f)];
+  [[5.6, -3.9], [1.3, -4.6], [-5.9, -3.6], [6.8, 1.9]].forEach(([x, z], i) => {
+    const s = mesh(new THREE.IcosahedronGeometry(randRange(0.4, 0.65), 1), shrubMat[i % 2]);
+    s.position.set(x, 0.2, z);
+    s.scale.y = 0.75;
+    s.rotation.y = rand() * 3;
+    mainGroup.add(s);
+  });
+}
+
+/* ============================================================
+   Small satellite islands
+============================================================ */
+const sats = [];
+const satDebList = [];
+const _sdd = new THREE.Object3D();
+// A mini floating island: wavy relief grassy top + craggy strata underside that
+// tapers to a pointed tip — same character as the main island, scaled to `S`.
+function buildMiniIsland(S, off) {
+  const grp = new THREE.Group();
+  const wob = (a) => (noise(Math.cos(a) * 1.7 + off, Math.sin(a) * 1.7 + off * 1.3) - 0.5) * 0.55;
+  const rel = (x, z) => (noise(x * 0.9 + off * 2 + 5, z * 0.9 + off * 3 + 9) - 0.5) * 0.16 * S;
+  // grassy top (wavy rim + gentle relief)
+  {
+    const RINGS = 12, COLS = 40, stride = COLS + 1;
+    const pos = [], col = [], idx = [];
+    const gA = new THREE.Color(0x6d8f4e), gB = new THREE.Color(0x84a45e), gC = new THREE.Color(0x4f7040), gD = new THREE.Color(0x93b169);
+    const dirt = new THREE.Color(0x70563f), moss = new THREE.Color(0x5f7d4a);
+    const c = new THREE.Color();
+    for (let ri = 0; ri <= RINGS; ri++) {
+      const wf = ri / RINGS;
+      for (let ci = 0; ci <= COLS; ci++) {
+        const a = (ci % COLS) / COLS * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const R = S * (1 + wob(a)) * wf;
+        const x = ca * R, z = sa * R;
+        pos.push(x, rel(x, z) * (1 - wf), z);
+        const n = noise(x * 0.7 + off, z * 0.7 + off * 2);
+        c.copy(n > 0.52 ? gB : n > 0.34 ? gA : gC);
+        if (n > 0.66) c.lerp(gD, (n - 0.66) * 2.2);
+        c.lerp(moss, smoothstep(0.7, 0.9, noise(x * 0.9 + off * 4, z * 0.9 + off)) * 0.5);
+        c.lerp(dirt, smoothstep(0.8, 1.0, wf) * 0.7);
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let ri = 0; ri < RINGS; ri++) for (let ci = 0; ci < COLS; ci++) {
+      const a0 = ri * stride + ci, a1 = a0 + 1, a2 = a0 + stride, a3 = a2 + 1;
+      idx.push(a0, a2, a1, a1, a2, a3);
+    }
+    const gm = new THREE.BufferGeometry();
+    gm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    gm.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    gm.setIndex(idx);
+    gm.computeVertexNormals();
+    const topMesh = mesh(gm, M(0xffffff, { vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
+    grp.add(topMesh);
+    grp.userData.topMesh = topMesh;   // captured so the season system can snow it
+  }
+  // craggy strata underside — follows the wavy rim down to a pointed tip
+  {
+    const NCOLS = 44, NROWS = 14, stride = NCOLS + 1;
+    const tipY = -2.3 * S;
+    // ONE smooth convex taper, WIDEST at the grass rim (1.0) and narrowing to the
+    // tip — continues the grass edge then rounds into the root ball, never bulging
+    // OUT past the rim (no overhang / overlap with the grassy cap).
+    const sil = [[0.01, -2.3], [0.16, -2.05], [0.36, -1.62], [0.58, -1.12], [0.78, -0.72], [0.9, -0.42], [0.97, -0.18], [1.0, 0]].map(p => [p[0] * S, p[1] * S]);
+    const pos = [], col = [], idx = [];
+    const strata = [new THREE.Color(0x7d6c52), new THREE.Color(0x5f7d4a), new THREE.Color(0x8d7554), new THREE.Color(0x5a4433), new THREE.Color(0x71604a), new THREE.Color(0x4c3b2d), new THREE.Color(0x3a2e24)];
+    const topWarm = new THREE.Color(0x7d6c52);
+    const c = new THREE.Color();
+    function baseR(a, y) {
+      let br;
+      if (y >= 0) br = S;
+      else if (y <= tipY) br = 0.01;
+      else {
+        br = 0.01;
+        for (let i = 0; i < sil.length - 1; i++) {
+          if (y <= sil[i + 1][1] && y >= sil[i][1]) {
+            const tt = (y - sil[i][1]) / (sil[i + 1][1] - sil[i][1]);
+            br = sil[i][0] + (sil[i + 1][0] - sil[i][0]) * tt;
+            break;
+          }
+        }
+      }
+      const fit = 1 - smoothstep(0, -0.9 * S, y);   // 1 at top (matches grass rim) -> fades deeper
+      return br * (1 - fit) + S * (1 + wob(a)) * fit;
+    }
+    function surfR(a, y) {
+      const k = y / tipY;   // 0 top -> 1 tip
+      const br = baseR(a, y);
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const mid = (noise(ca * 2.2 + y * 0.5 + off * 11, sa * 2.2 + y * 0.35 + off * 13) - 0.5) * 2;  // broad curvy lobes
+      const fine = (noise(ca * 4.2 + y * 1.2 + off * 5, sa * 4.2 + y * 0.9 + off * 7) - 0.5) * 2;
+      const fine2 = (noise(ca * 7.5 + y * 1.9 + off * 9, sa * 7.5 + y * 1.5 + off * 3) - 0.5) * 2;
+      const taper = Math.min(1, br / (0.5 * S));
+      const cragFade = smoothstep(0.02, 0.16, k);
+      // the base radius already carries the grass rim's wobble at the top; only
+      // crag/lobe detail is added here so the rim wobble is never doubled.
+      const w = (mid * (0.05 + 0.05 * k) + fine * (0.035 + 0.05 * k) + fine2 * (0.02 + 0.03 * k)) * taper * cragFade;
+      return br * (1 + w);
+    }
+    for (let rj = 0; rj <= NROWS; rj++) {
+      const f = rj / NROWS;
+      const y = tipY * f;
+      for (let ci = 0; ci <= NCOLS; ci++) {
+        const a = (ci % NCOLS) / NCOLS * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const R = surfR(a, y);
+        // gentle curvy vertical relief (fades at the top seam + near the tip)
+        const mid = (noise(ca * 2.2 + y * 0.5 + off * 11, sa * 2.2 + y * 0.35 + off * 13) - 0.5) * 2;
+        const fine = (noise(ca * 4.2 + y * 1.2 + off * 5, sa * 4.2 + y * 0.9 + off * 7) - 0.5) * 2;
+        const taper = Math.min(1, baseR(a, y) / (0.5 * S));
+        const cragFade = smoothstep(0.02, 0.16, f);
+        const yy = y + (mid * 0.18 + fine * 0.12) * f * taper * cragFade * S;
+        pos.push(ca * R, yy, sa * R);
+        const bandF = f * 5.5 + noise(Math.cos(a) * 2 + off, Math.sin(a) * 2 + off * 2) * 1.5;
+        c.copy(strata[Math.abs(Math.round(bandF)) % strata.length]);
+        c.lerp(topWarm, (1 - f) * 0.45);
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let rj = 0; rj < NROWS; rj++) for (let ci = 0; ci < NCOLS; ci++) {
+      const a0 = rj * stride + ci, a1 = a0 + 1, a2 = a0 + stride, a3 = a2 + 1;
+      idx.push(a0, a2, a1, a1, a2, a3);
+    }
+    const rm = new THREE.BufferGeometry();
+    rm.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    rm.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    rm.setIndex(idx);
+    rm.computeVertexNormals();
+    // smooth (not faceted) + the shared rocky map/bump => same uprooted-earth look as the main island
+    grp.add(mesh(rm, M(0xffffff, { vertexColors: true, roughness: 1, flatShading: false, side: THREE.DoubleSide, map: ISLAND_ROCK_TEX, bumpMap: ISLAND_ROCK_TEX, bumpScale: 0.3 })));
+  }
+  return { group: grp, groundY: rel };
+}
+// Give a satellite the same living detail as the main island: grass, rocks,
+// strata chunks, roots, and its own shed-earth debris (all scaled to `scale`).
+function decorateSatellite(g, scale, groundY) {
+  const R = scale;
+  // grass clumps across the top
+  // shared across all satellites so one seasonal tint covers every island
+  const grassMat = SREF.satGrassMat || (SREF.satGrassMat = M(0xffffff, { map: grassClumpTexture(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 1 }));
+  const nGrass = Math.floor(8 + 4 * scale);
+  for (let i = 0; i < nGrass; i++) {
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * R * 0.82;
+    const gx = Math.cos(a) * r, gz = Math.sin(a) * r;
+    const gr = mesh(crossedQuad(0.4, 0.5), grassMat, gx, groundY(gx, gz) + 0.02 * scale, gz);
+    gr.scale.setScalar(randRange(0.5, 1.0));
+    gr.rotation.y = rand() * Math.PI * 2;
+    g.add(gr);
+  }
+  // a few rocks on the top — some mossy, some bare (edgy, faceted)
+  const rockMats = [M(0x8b8a80, { roughness: 1 }), M(0x767b63, { roughness: 1 })];
+  for (let i = 0; i < 3; i++) {
+    const a = rand() * Math.PI * 2, r = Math.sqrt(rand()) * R * 0.68;
+    const s = randRange(0.14, 0.34) * scale;
+    const rx = Math.cos(a) * r, rz = Math.sin(a) * r;
+    const rock = mesh(new THREE.DodecahedronGeometry(s, 0), rockMats[i % 2], rx, groundY(rx, rz) + s * 0.25, rz);
+    rock.scale.set(randRange(0.7, 1.2), randRange(0.6, 0.9), randRange(0.7, 1.2));
+    rock.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    g.add(rock);
+  }
+  // strata rock chunks on the underside (edgy, small + big)
+  const chunkMat = [M(0x5a4433, { roughness: 1 }), M(0x4c3b2d, { roughness: 1 }), M(0x6b5642, { roughness: 1 })];
+  const jagGeo = new THREE.DodecahedronGeometry(1, 0);
+  for (let i = 0; i < 9; i++) {
+    const a = rand() * Math.PI * 2, k = randRange(0.15, 0.9);
+    const y = -0.3 * scale - k * 1.8 * scale;
+    const rr = (1 - k * 0.82) * R * 1.02;
+    const size = randRange(0.1, 0.34) * scale;
+    const s = mesh(jagGeo, chunkMat[i % 3]);
+    s.position.set(Math.cos(a) * rr, y, Math.sin(a) * rr);
+    s.scale.set(size * randRange(0.6, 1.4), size * randRange(0.5, 1.0), size * randRange(0.6, 1.4));
+    s.rotation.set(rand() * 3, rand() * 3, rand() * 3);
+    g.add(s);
+  }
+  // two more hanging roots
+  const rootMat = M(0x57493a, { roughness: 1 });
+  for (let i = 0; i < 2; i++) {
+    const a = rand() * Math.PI * 2;
+    const p0 = new THREE.Vector3(Math.cos(a) * 0.7 * scale, -0.4 * scale, Math.sin(a) * 0.7 * scale);
+    const p1 = p0.clone().add(new THREE.Vector3(Math.cos(a) * 0.4 * scale, -0.7 * scale, Math.sin(a) * 0.4 * scale));
+    const p2 = p0.clone().add(new THREE.Vector3(Math.cos(a) * 0.8 * scale, -1.5 * scale, Math.sin(a) * 0.8 * scale));
+    g.add(mesh(taperedTube([p0, p1, p2], 0.07 * scale, 0.02 * scale, 5, 8), rootMat));
+  }
+  // shed-earth debris (child of the island so it bobs with it)
+  const ND = Math.floor(12 + 8 * scale);
+  const tones = [0x4c3b2d, 0x5a4433, 0x6b5642].map((h) => new THREE.Color(h));
+  const deb = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.05, 1), M(0xffffff, { roughness: 1 }), ND);
+  deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const data = [];
+  const dd = new THREE.Object3D();
+  for (let i = 0; i < ND; i++) {
+    const a = rand() * Math.PI * 2, k = randRange(0.2, 0.85);
+    const sy = -0.4 * scale - k * 1.7 * scale;
+    const rr = (1 - k * 0.8) * R * 1.03;
+    const p = { x: Math.cos(a) * rr, z: Math.sin(a) * rr, sy, y: sy - randRange(0, 2.5), sp: randRange(0.4, 1.0), sc: randRange(0.5, 1.3), r1: randRange(-3, 3), r2: randRange(-3, 3) };
+    data.push(p);
+    dd.position.set(p.x, p.y, p.z);
+    dd.scale.setScalar(p.sc);
+    dd.updateMatrix();
+    deb.setMatrixAt(i, dd.matrix);
+    deb.setColorAt(i, tones[Math.floor(rand() * tones.length)]);
+  }
+  deb.instanceMatrix.needsUpdate = true;
+  if (deb.instanceColor) deb.instanceColor.needsUpdate = true;
+  g.add(deb);
+  satDebList.push({ deb, data, scale });
+}
+function addSat(x, y, z, scale, payload) {
+  const g = new THREE.Group();
+  const mini = buildMiniIsland(scale, rand() * 40);
+  g.add(mini.group);
+  const satTop = mini.group.userData.topMesh;
+  if (satTop) { satTop.userData.origMat = satTop.material; SREF.satTops = SREF.satTops || []; SREF.satTops.push(satTop); }
+  const root = mesh(taperedTube([
+    new THREE.Vector3(0.7 * scale, -0.5 * scale, 0.4 * scale),
+    new THREE.Vector3(0.9 * scale, -1.1 * scale, 0.5 * scale),
+    new THREE.Vector3(0.75 * scale, -1.7 * scale, 0.35 * scale)
+  ], 0.09 * scale, 0.02 * scale, 5, 8), M(0x57493a, { roughness: 1 }));
+  g.add(root);
+  if (payload === 'torii') {
+    const ver = M(0xb5382c, { roughness: 0.8 });
+    const t = new THREE.Group();
+    [-0.55, 0.55].forEach((sx) => t.add(mesh(new THREE.BoxGeometry(0.13, 1.15 * scale, 0.13), ver, sx * scale, 0.575 * scale, 0)));
+    t.add(mesh(new THREE.BoxGeometry(1.7 * scale, 0.09 * scale, 0.2 * scale), ver, 0, 1.22 * scale, 0));
+    t.add(mesh(new THREE.BoxGeometry(1.45 * scale, 0.07 * scale, 0.16 * scale), ver, 0, 1.05 * scale, 0));
+    t.position.y = 0.02 * scale;
+    g.add(t);
+  } else if (payload === 'sakura') {
+    const blMat = M(0xf09cc0, { roughness: 1, metalness: 0, envMapIntensity: 0, side: THREE.DoubleSide });
+    SREF.satSakuraMat = blMat;
+    SREF.satSakura = SREF.satSakura || [];
+    for (let i = 0; i < 14; i++) {
+      const b = mesh(blossomGeo(), blMat,
+        (rand() - 0.5) * 1.3 * scale, 0.05 * scale + randRange(0, 0.6) * scale, (rand() - 0.5) * 1.3 * scale);
+      b.scale.setScalar(randRange(0.35, 0.6) * scale);
+      b.rotation.set(randRange(-0.4, 0.4), rand() * Math.PI * 2, 0);
+      g.add(b);
+      SREF.satSakura.push(b);
+    }
+  }
+  decorateSatellite(g, scale, mini.groundY);
+  g.position.set(x, y, z);
+  scene.add(g);
+  sats.push({ g, baseY: y, speed: randRange(0.3, 0.6), phase: rand() * 6.28, amp: randRange(0.3, 0.6), spin: randRange(-0.08, 0.08) });
+}
+addSat(15, 3.4, -8, 2.2, 'torii');
+addSat(-16, 1.6, 7, 1.6, null);
+addSat(15.5, -3.2, 8.5, 1.9, 'sakura');
+
+/* ============================================================
+   Studio floor — soft contact shadow under the diorama
+============================================================ */
+{
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(20, 48), M(0x202125, { roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -14.6;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const catcher = new THREE.Mesh(new THREE.CircleGeometry(20, 48),
+    new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.42 }));
+  catcher.rotation.x = -Math.PI / 2;
+  catcher.position.y = -14.58;
+  catcher.receiveShadow = true;
+  scene.add(catcher);
+}
+
+/* ============================================================
+   Post-processing — subtle bloom for the lantern glow
+============================================================ */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.34, 0.55, 0.95);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+renderer.info.autoReset = false;
+window.addEventListener('resize', () => {
+  aspect = window.innerWidth / window.innerHeight;
+  camera.left = -FRUSTUM * aspect; camera.right = FRUSTUM * aspect;
+  camera.top = FRUSTUM; camera.bottom = -FRUSTUM;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* ============================================================
+   Seasons — spring / summer / autumn / winter
+   One state drives the lighting, the ground, the cherry tree, the
+   falling particles and the pond so the whole diorama reads as a
+   real season. Pick via the HUD buttons or keys 1-4.
+============================================================ */
+const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
+const SEASON_LABEL = { spring: '春 Spring', summer: '夏 Summer', autumn: '秋 Autumn', winter: '冬 Winter' };
+
+// per-season geometry for the falling-particle field
+const SEASON_PARTICLE_GEO = {
+  sakura: fallPetalGeo(),
+  leaf: makeLeafGeo(),   // a real flat leaf, not a squashed ball
+  snow: new THREE.IcosahedronGeometry(0.09, 0)
+};
+// per-instance palette for the falling particles (natural multi-tone foliage)
+const PARTICLE_PALETTE = {
+  sakura: [0xfde9f2, 0xfbdcec, 0xf8cfe0, 0xf4b8d2, 0xef9fc3],
+  leaf: [0xe08a30, 0xd9782e, 0xc85a24, 0xb8401e, 0x9a3a1a, 0x8a5a2a, 0xc86a1e, 0x7a3416],
+  snow: [0xffffff, 0xf0f4fb, 0xe4ebf5]
+};
+
+const SEASONS = {
+  spring: {
+    grass: 0xffffff, grassClump: 0xffffff,
+    tree: 'bloom', particle: 'sakura',
+    particleMat: { color: 0xf2a0c0, emissive: 0xf2a0ba, emissiveIntensity: 0.08 },
+    petal: { fallMul: 1.0, swayMul: 1.0, scaleMul: 1.0, spinMul: 1.0 },
+    snow: false, ice: false,
+    sun: { color: 0xffc98c, intensity: 3.4 },
+    fill: { color: 0x8fa3c8, intensity: 0.6 },
+    warmFill: { color: 0xffb37a, intensity: 0.55 },
+    skyFill: { color: 0x9fb8e0, intensity: 0.6 },
+    hemi: { sky: 0xc8b8a8, ground: 0x3a332c, intensity: 0.85 }
+  },
+  summer: {
+    grass: 0xe6ffbf, grassClump: 0xd6f096,   // lush, saturated green
+    tree: 'green', particle: 'none',
+    snow: false, ice: false,
+    sun: { color: 0xffe6b8, intensity: 3.9 },
+    fill: { color: 0x9fb6d8, intensity: 0.7 },
+    warmFill: { color: 0xffcf8a, intensity: 0.5 },
+    skyFill: { color: 0xbcd4f0, intensity: 0.9 },
+    hemi: { sky: 0xd8e6d0, ground: 0x3a4a30, intensity: 1.0 }
+  },
+  autumn: {
+    grass: 0xffcf85, grassClump: 0xf0ad52,   // golden / amber
+    tree: 'autumn', particle: 'leaf',
+    particleMat: { color: 0xd9782e, emissive: 0x000000, emissiveIntensity: 0 },
+    petal: { fallMul: 1.5, swayMul: 1.7, scaleMul: 1.5, spinMul: 1.9 },
+    snow: false, ice: false,
+    sun: { color: 0xffb060, intensity: 3.1 },
+    fill: { color: 0x8f9ac0, intensity: 0.5 },
+    warmFill: { color: 0xff9a4a, intensity: 0.7 },
+    skyFill: { color: 0x9fb0d8, intensity: 0.5 },
+    hemi: { sky: 0xd8c0a0, ground: 0x4a3a24, intensity: 0.85 }
+  },
+  winter: {
+    grass: 0xdde5f0, grassClump: 0xe6ecf4,   // cold pale (snow sheet does the rest)
+    tree: 'bare', particle: 'snow',
+    particleMat: { color: 0xeef3fb, emissive: 0x8fa6cc, emissiveIntensity: 0.15 },
+    petal: { fallMul: 0.45, swayMul: 0.5, scaleMul: 0.7, spinMul: 0.4 },
+    snow: true, ice: true,
+    sun: { color: 0xd7e2f6, intensity: 2.15 },
+    fill: { color: 0xaebfe0, intensity: 0.75 },
+    warmFill: { color: 0xc8d4ea, intensity: 0.25 },
+    skyFill: { color: 0xc4d4f0, intensity: 0.82 },
+    hemi: { sky: 0xd4e0f0, ground: 0x4a5260, intensity: 0.92 }
+  }
+};
+
+let SEASON = 'spring';
+
+function applySeason(name) {
+  if (!SEASONS[name]) return;
+  SEASON = name;
+  const S = SEASONS[name];
+
+  // ground: repaint the land + grass tufts for this season's foliage (patchy, multi-tone)
+  rebuildLandColors(name);
+  rebuildGrassMeshColors(SREF.grassClumps, name);
+  rebuildGrassMeshColors(SREF.bushes, name, 0.72);
+  if (SREF.satGrassMat) SREF.satGrassMat.color.setHex(S.grassClump);
+  SREF.snowGround.visible = !!S.snow;
+  // grass tufts + bushes poke through snow -> hide them in winter
+  if (SREF.grassClumps) SREF.grassClumps.visible = !S.snow;
+  if (SREF.bushes) SREF.bushes.visible = !S.snow;
+  if (SREF.flowers) SREF.flowers.visible = !S.snow;
+
+  // cherry tree: blossom (spring) / green leaf (summer) / autumn leaf / bare (winter)
+  const isSpring = S.tree === 'bloom';
+  SREF.blossoms.visible = isSpring;
+  SREF.sepals.visible = isSpring;
+  SREF.springGround.visible = isSpring;
+  if (S.tree === 'green') { SREF.leafCanopy.visible = true; rebuildLeafColors('summer'); }
+  else if (S.tree === 'autumn') { SREF.leafCanopy.visible = true; rebuildLeafColors('autumn'); }
+  else SREF.leafCanopy.visible = false;
+  if (SREF.treeSnow) SREF.treeSnow.visible = !!S.snow;   // snow mounds on the bare branches (winter only)
+
+  // satellite sakura island — follows the same seasonal foliage
+  if (SREF.satSakuraMat) {
+    SREF.satSakuraMat.color.setHex(
+      S.tree === 'green' ? 0x5a8a3e : S.tree === 'autumn' ? 0xd06a2a : 0xf09cc0);
+    const show = S.tree !== 'bare';
+    SREF.satSakura.forEach((b) => { b.visible = show; });
+  }
+  // satellite island tops: a snow cap in winter, restore the grassy top otherwise
+  if (SREF.satTops) {
+    SREF.satSnowMat = SREF.satSnowMat || M(0xe2eaf3, { roughness: 0.95, metalness: 0, flatShading: false, side: THREE.DoubleSide });
+    for (const t of SREF.satTops) t.material = S.snow ? SREF.satSnowMat : t.userData.origMat;
+  }
+
+  // falling particles: sakura / leaf / snow / none
+  const pm = petalMesh.material;
+  if (S.particle === 'none') {
+    petalMode.visible = false;
+    petalMesh.visible = false;
+  } else {
+    petalMode.visible = true;
+    petalMesh.visible = true;
+    petalMesh.geometry = SEASON_PARTICLE_GEO[S.particle];
+    pm.color.setHex(0xffffff);   // per-instance palette colors drive the tint
+    pm.emissive.setHex(S.particleMat.emissive);
+    pm.emissiveIntensity = S.particleMat.emissiveIntensity;
+    pm.needsUpdate = true;
+    Object.assign(petalMode, S.petal);
+    petalMode.palette = PARTICLE_PALETTE[S.particle];
+    initPetals();
+  }
+
+  // pond: freeze in winter (no ripples, hide the koi)
+  SREF.ice = !!S.ice;
+  const wm = SREF.waterMat;
+  if (S.ice) {
+    wm.color.setHex(0xcfe2ef); wm.roughness = 0.25; wm.opacity = 0.92;
+    wm.clearcoat = 1; wm.clearcoatRoughness = 0.1;
+    koi.forEach((k) => { k.g.visible = false; });
+  } else {
+    const o = SREF.waterOrig;
+    wm.color.setHex(o.color); wm.roughness = o.roughness; wm.opacity = o.opacity;
+    wm.clearcoat = o.clearcoat; wm.clearcoatRoughness = o.clearcoatRoughness;
+    koi.forEach((k) => { k.g.visible = true; });
+  }
+
+  // roof: snow-capped in winter, real kawara tiles otherwise
+  if (S.snow) {
+    SREF.tileMat.map = SREF.tileSnowTex; SREF.tileMat.color.setHex(0xffffff);   // ridge pattern stays visible under the snow
+    SREF.tileMat.roughness = 0.96; SREF.tileMat.metalness = 0; SREF.tileMat.needsUpdate = true;
+  } else {
+    SREF.tileMat.map = SREF.tileTex; SREF.tileMat.color.setHex(0xffffff);
+    SREF.tileMat.roughness = 0.68; SREF.tileMat.metalness = 0.05; SREF.tileMat.needsUpdate = true;
+  }
+
+  // lighting
+  sun.color.setHex(S.sun.color); sun.intensity = S.sun.intensity;
+  fill.color.setHex(S.fill.color); fill.intensity = S.fill.intensity;
+  warmFill.color.setHex(S.warmFill.color); warmFill.intensity = S.warmFill.intensity;
+  skyFill.color.setHex(S.skyFill.color); skyFill.intensity = S.skyFill.intensity;
+  scene.traverse((o) => {
+    if (o.isHemisphereLight) { o.color.setHex(S.hemi.sky); o.groundColor.setHex(S.hemi.ground); o.intensity = S.hemi.intensity; }
+  });
+
+  // HUD
+  if (SREF.seasonEls) for (const [k, el] of Object.entries(SREF.seasonEls)) el.classList.toggle('active', k === name);
+  if (SREF.seasonLabel) SREF.seasonLabel.textContent = SEASON_LABEL[name];
+}
+
+// wire the HUD season buttons + keyboard shortcuts (1-4)
+SREF.seasonEls = {};
+document.querySelectorAll('#season button').forEach((b) => {
+  b.addEventListener('click', () => applySeason(b.dataset.season));
+  SREF.seasonEls[b.dataset.season] = b;
+});
+SREF.seasonLabel = document.getElementById('season-name');
+window.addEventListener('keydown', (e) => {
+  const i = ['1', '2', '3', '4'].indexOf(e.key);
+  if (i >= 0) applySeason(SEASON_ORDER[i]);
+});
+window.__setSeason = applySeason;
+window.__getSeason = () => SEASON;
+applySeason('spring');
+
+/* ============================================================
+   Animation loop
+============================================================ */
+const clock = new THREE.Clock();
+let booted = false;
+let lastFrame = { calls: 0, triangles: 0 };
+let fps = 60, statAcc = 0;
+const statsEl = document.getElementById('stats');
+
+function animate() {
+  requestAnimationFrame(animate);
+  const rawDt = clock.getDelta();
+  const dt = Math.min(rawDt, 0.05);
+  const t = clock.elapsedTime;
+
+  // main island: gentle bob + almost-imperceptible sway
+  mainGroup.position.y = Math.sin(t * 0.45) * 0.22;
+  mainGroup.rotation.y = Math.sin(t * 0.07) * 0.012;
+
+  // satellites float on their own phases
+  sats.forEach(s => {
+    s.g.position.y = s.baseY + Math.sin(t * s.speed + s.phase) * s.amp;
+    s.g.rotation.y += s.spin * dt;
+  });
+
+  updatePetals(t, dt);
+  updateDebris(t, dt);
+  updateSatDebris(t, dt);
+  updateKoi(t);
+  updateWater(t);
+
+  controls.update();
+  renderer.info.reset();
+  composer.render();
+  lastFrame = { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+
+  if (rawDt > 0) fps += (1 / rawDt - fps) * 0.1;
+  statAcc += rawDt;
+  if (statAcc >= 0.25) {
+    statAcc = 0;
+    statsEl.textContent = `${Math.round(fps)} FPS · ${window.innerWidth}×${window.innerHeight} · draw ${lastFrame.calls} · tri ${lastFrame.triangles.toLocaleString()}`;
+  }
+
+  if (!booted) {
+    booted = true;
+    window.__estateBooted = true;
+    clearTimeout(window.__estateBootTimer);
+    const err = document.getElementById('cdn-error');
+    if (err) err.remove();
+    const fade = document.getElementById('fade');
+    fade.style.opacity = '0';
+    setTimeout(() => fade.remove(), 1000);
+  }
+}
+animate();
+
+/* ============================================================
+   Test hooks
+============================================================ */
+window.__scene = scene;
+window.__THREE = THREE;
+window.__camera = camera;
+window.__controls = controls;
+window.__setShot = (zoom, tx, ty, tz) => {
+  camera.zoom = zoom;
+  camera.updateProjectionMatrix();
+  controls.target.set(tx === undefined ? 0 : tx, ty === undefined ? 0.9 : ty, tz === undefined ? 0 : tz);
+  controls.autoRotate = false;
+  controls.update();
+};
+window.__estateStats = () => {
+  const m = new THREE.Matrix4();
+  let minx = 1e9, maxx = -1e9;
+  for (let i = 0; i < PETAL_N; i += 13) {
+    petalMesh.getMatrixAt(i, m);
+    const x = m.elements[12];
+    if (x < minx) minx = x;
+    if (x > maxx) maxx = x;
+  }
+  return {
+    frame: clock.elapsedTime,
+    calls: lastFrame.calls,
+    triangles: lastFrame.triangles,
+    islandY: mainGroup.position.y,
+    waterY,
+    koiAngle: koi[0] ? koi[0].angle : 0,
+    petalXrange: maxx - minx,
+    season: SEASON,
+    webgl2: renderer.capabilities.isWebGL2
+  };
+};
+</script>
+</body>
+</html>
