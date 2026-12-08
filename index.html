@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Apps — nine single-file web experiences</title>
-<meta name="description" content="A collection of self-contained web apps and games. Each one is a single HTML file — open it and it runs. Nova OS, Rail Rush 3D, Firewall, Space Impact, a Safari start page, Voxelcraft, a floating pagoda island with a fluffy white-maned dragon, and a four-seasons floating minka inn diorama.">
+<title>Nova Apps — twelve single-file web experiences</title>
+<meta name="description" content="A collection of self-contained web apps and games. Each one is a single HTML file — open it and it runs. Nova OS, Rail Rush 3D, Firewall, Space Impact, a Safari start page, Voxelcraft, a floating pagoda island with a fluffy white-maned dragon, a four-seasons floating minka inn diorama, and a three.js Mario-style platformer.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l6.8 21.2L60 32l-21.2 6.8L32 60l-6.8-21.2L4 32l21.2-6.8z' fill='%237c3aed'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -354,6 +354,8 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
       <a href="#voxel">Voxelcraft</a>
       <a href="#pagoda">Pagoda</a>
       <a href="#minka">Minka</a>
+      <a href="#pac">Pac-3D</a>
+      <a href="#tanks">Tanks</a>
       <a href="#run">Run it</a>
     </nav>
   </div>
@@ -366,16 +368,16 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
   <div class="container hero-grid">
     <div>
       <p class="eyebrow">Single file · Zero build · Offline-first</p>
-      <h1 id="hero-h">Nine apps.<br>Nine HTML files.<br><span class="grad">Zero dependencies.</span></h1>
-      <p class="lede">A collection of self-contained web experiences — a <b>pocket operating system</b>, a <b>3D subway runner</b>, a <b>neon 3D Tetris arena</b>, a <b>circuit-defense tower game</b>, an <b>84-pixel space shooter</b>, a pixel-faithful <b>start page</b>, a fully procedural <b>voxel sandbox</b>, a <b>floating pagoda island</b> with a fluffy white-maned dragon, and a <b>four-seasons minka inn</b> diorama on a floating island. Double-click any file and it just runs. No build step, no <code>node_modules</code>, no backend.</p>
+      <h1 id="hero-h">Twelve apps.<br>Twelve HTML files.<br><span class="grad">Zero dependencies.</span></h1>
+      <p class="lede">A collection of self-contained web experiences — a <b>pocket operating system</b>, a <b>3D subway runner</b>, a <b>neon 3D Tetris arena</b>, a <b>circuit-defense tower game</b>, an <b>84-pixel space shooter</b>, a pixel-faithful <b>start page</b>, a fully procedural <b>voxel sandbox</b>, a <b>floating pagoda island</b> with a fluffy white-maned dragon, a <b>four-seasons minka inn</b> diorama, a <b>neon 3D Pac-Man</b> with lightning strikes on a ghost bump, an <b>endless top-down tank fight</b>, and a <b>three.js platformer</b> with stompable goombas and bumpable ? blocks. Double-click any file and it just runs. No build step, no <code>node_modules</code>, no backend.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#lineup">Take the tour</a>
         <a class="btn btn-ghost" href="#run">How to run</a>
       </div>
       <ul class="stats" role="list">
-        <li><i aria-hidden="true"></i><span><b>9</b> apps</span></li>
-        <li><i aria-hidden="true"></i><span><b>11</b> built into Nova OS</span></li>
-        <li><i aria-hidden="true"></i><span><b>53</b> verified screenshots</span></li>
+        <li><i aria-hidden="true"></i><span><b>11</b> apps</span></li>
+        <li><i aria-hidden="true"></i><span><b>17</b> built into Nova OS</span></li>
+        <li><i aria-hidden="true"></i><span><b>60</b> verified screenshots</span></li>
         <li><i aria-hidden="true"></i><span><b>0</b> dependencies</span></li>
       </ul>
     </div>
@@ -451,6 +453,24 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
         <p>A floating-island minka inn that lives through all four seasons</p>
         <span class="go">Open tour →</span>
       </a>
+      <a class="lcard rv" href="#pac" style="--acc:#facc15">
+        <span class="tile"><img src="screenshots/pacman3d-title.png" width="1280" height="800" alt="Pac-3D title screen with the ghost roster" loading="lazy"></span>
+        <h3>Pac-3D</h3>
+        <p>Neon 3D Pac-Man — lightning strikes when a ghost catches you</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#tanks" style="--acc:#84cc16">
+        <span class="tile"><img src="screenshots/war-on-tanks-title.png" width="1280" height="800" alt="War on Tanks title screen" loading="lazy"></span>
+        <h3>War on Tanks</h3>
+        <p>Endless tank combat — chain the exploding barrels for bonus score</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#mario3" style="--acc:#ef4444">
+        <span class="tile"><img src="screenshots/super-mario-play.png" width="1280" height="800" alt="Super Mario 3D gameplay on the grass stage" loading="lazy"></span>
+        <h3>Super Mario 3D</h3>
+        <p>Three.js platformer — stomp goombas, bump ? blocks, reach the flag</p>
+        <span class="go">Open tour →</span>
+      </a>
     </div>
   </div>
 </section>
@@ -461,7 +481,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
     <div class="sec-head rv">
       <p class="kicker">01 · The system</p>
       <h2 class="h2" id="nova-h">Nova OS</h2>
-      <p class="sub">A simulated smartphone in one file — boot animation, launcher, status bar, notification shade, task switcher, three wallpapers and <b>eleven working apps</b>. On desktop it draws a phone that scales to your window; on a phone it goes full-bleed. Tap any screenshot to see it full-size.</p>
+      <p class="sub">A simulated smartphone in one file — boot animation, launcher, status bar, notification shade, task switcher, three wallpapers and <b>seventeen working apps, nine of them games</b>. On desktop it draws a phone that scales to your window; on a phone it goes full-bleed. Tap any screenshot to see it full-size.</p>
     </div>
 
     <div class="duo rv">
@@ -471,11 +491,12 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
       </figure>
       <div>
         <h3 class="h2" style="font-size:1.5rem">A launcher, not a screenshot</h3>
-        <p class="sub" style="margin-top:12px">The home screen keeps a live clock, date and a <b>simulated weather widget</b> (tap it to open the app). The status bar tracks signal, Wi-Fi and a battery that slowly drains. Every icon opens a real app — nothing on this screen is decorative.</p>
+        <p class="sub" style="margin-top:12px">The home screen keeps a live clock, date and a <b>weather widget that goes live when the network allows it</b> (tap it to open the app). The app grid <b>pages left and right like a real phone launcher</b> — drag, swipe, wheel, dots or arrow keys. The status bar tracks signal, Wi-Fi and a battery that reads the real charge when the browser offers it. Every icon opens a real app — nothing on this screen is decorative.</p>
         <div class="keys" style="margin-top:22px;margin-bottom:0">
           <span class="key"><kbd>Esc</kbd> back</span>
           <span class="key"><kbd>Home</kbd> to launcher</span>
           <span class="key"><kbd>Recent</kbd> task switcher</span>
+          <span class="key"><kbd>drag</kbd> ← → page the grid</span>
         </div>
       </div>
     </div>
@@ -483,7 +504,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
     <p class="row-label rv">Eight everyday apps</p>
     <div class="minis">
       <figure class="shot mini rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-calc.png" width="900" height="1872" alt="Nova OS calculator showing 12 times 8 equals 96" loading="lazy"></button><figcaption><b>Calculator</b><br>keyboard-driven</figcaption></figure>
-      <figure class="shot mini rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-weather.png" width="900" height="1872" alt="Nova OS weather app with forecast" loading="lazy"></button><figcaption><b>Weather</b><br>offline, deterministic</figcaption></figure>
+      <figure class="shot mini rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-weather.png" width="900" height="950" alt="Nova OS weather app with live-or-simulated source badge and Retry chip" loading="lazy"></button><figcaption><b>Weather</b><br>live when online · simulated offline</figcaption></figure>
       <figure class="shot mini rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-calendar.png" width="900" height="1872" alt="Nova OS calendar with month grid and events" loading="lazy"></button><figcaption><b>Calendar</b><br>events persist</figcaption></figure>
       <figure class="shot mini rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-notes.png" width="900" height="1872" alt="Nova OS notes list" loading="lazy"></button><figcaption><b>Notes</b><br>saved locally</figcaption></figure>
       <figure class="shot mini rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-snake.png" width="900" height="1872" alt="Nova OS snake game" loading="lazy"></button><figcaption><b>Snake</b><br>the classic</figcaption></figure>
@@ -492,11 +513,16 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
       <figure class="shot mini rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-settings.png" width="900" height="1872" alt="Nova OS settings with wallpapers and toggles" loading="lazy"></button><figcaption><b>Settings</b><br>3 wallpapers, reset</figcaption></figure>
     </div>
 
-    <p class="row-label rv">The games live here too</p>
+    <p class="row-label rv">Nine games live here too</p>
     <div class="trio">
       <figure class="shot rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-subway.png" width="900" height="1872" alt="Subway Rush running inside Nova OS" loading="lazy"></button><figcaption><b>Subway Rush</b> — the 3D runner, at home on the little screen.</figcaption></figure>
       <figure class="shot rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-firewall.png" width="900" height="1872" alt="Firewall running inside Nova OS in portrait" loading="lazy"></button><figcaption><b>Firewall</b> — the circuit auto-rotates for portrait.</figcaption></figure>
       <figure class="shot rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-space.png" width="900" height="1872" alt="Space Impact running inside Nova OS" loading="lazy"></button><figcaption><b>Space Impact</b> — its LCD scales to fit.</figcaption></figure>
+    </div>
+
+    <div class="duo rv" style="margin-top:24px">
+      <figure class="shot rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-pac.png" width="900" height="950" alt="Pac-3D running inside Nova OS" loading="lazy"></button><figcaption><b>Linked, not duplicated.</b> Six games — Pac-3D, War on Tanks, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate — load their sibling file straight into the phone.</figcaption></figure>
+      <figure class="shot rv"><button class="shot-frame" type="button"><img src="screenshots/nova-os-home2.png" width="900" height="950" alt="Nova OS home screen, page two" loading="lazy"></button><figcaption><b>Page two.</b> The grid swipes page by page — drag, wheel, dots or arrows — never scrolls vertically.</figcaption></figure>
     </div>
 
     <p class="row-label rv">System screens</p>
@@ -519,7 +545,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
     <div class="sec-head rv">
       <p class="kicker">02 · The runner</p>
       <h2 class="h2" id="rail-h">Rail Rush 3D</h2>
-      <p class="sub">A three.js endless runner. You're <b>Jake</b> — cap, sideburns, sneakers, skateboard — threading three tracks, sliding under signs and hopping onto <b>train roofs to ride them</b>. The city is alive: pigeons, cats, dogs and rabbits watch you go, and the world accelerates the longer you survive.</p>
+      <p class="sub">A three.js endless runner. You're <b>Kai</b> — rust beanie, mustard hoodie, sneakers, skateboard — threading three tracks, sliding under signs and hopping onto <b>train roofs to ride them</b>. The city is alive: pigeons, cats, dogs and rabbits watch you go, and the world accelerates the longer you survive.</p>
     </div>
 
     <figure class="shot rv" style="margin-bottom:24px">
@@ -534,12 +560,12 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
 
     <div class="mixed">
       <figure class="shot rv">
-        <button class="shot-frame" type="button"><img src="screenshots/subway-jake-gameplay.png" width="520" height="900" alt="Jake mid-run in portrait" loading="lazy"></button>
-        <figcaption><b>Jake,</b> mid-run, portrait.</figcaption>
+        <button class="shot-frame" type="button"><img src="screenshots/subway-jake-gameplay.png" width="1280" height="800" alt="Kai mid-run in the subway corridor" loading="lazy"></button>
+        <figcaption><b>Kai,</b> mid-run down the corridor.</figcaption>
       </figure>
       <figure class="shot rv">
-        <button class="shot-frame" type="button"><img src="screenshots/subway-jake-model-sheet.png" width="1500" height="750" alt="Jake model sheet showing front, side and back views" loading="lazy"></button>
-        <figcaption><b>The model sheet.</b> Jake is a fully parametric three.js rig — <code>.subway-sheet.js</code> extracts him into front / side / back views so outfit changes can be eyeballed without playing.</figcaption>
+        <button class="shot-frame" type="button"><img src="screenshots/subway-jake-model-sheet.png" width="1500" height="750" alt="Kai model sheet showing front, side and back views" loading="lazy"></button>
+        <figcaption><b>The model sheet.</b> Kai is a fully parametric three.js rig — <code>.subway-sheet.js</code> extracts him into front / side / back views so outfit changes can be eyeballed without playing.</figcaption>
       </figure>
     </div>
 
@@ -813,6 +839,104 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
   </div>
 </section>
 
+<!-- ================= 10 pac-3d ================= -->
+<section class="section" id="pac" aria-labelledby="pac-h" style="--acc:#fde047">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">10 · The neon arcade</p>
+      <h2 class="h2" id="pac-h">Pac-3D</h2>
+      <p class="sub">Pac-Man rebuilt in <b>three.js as a neon arcade cabinet</b> — a glowing maze on a starfield, the four ghosts with their classic personalities, camera-relative movement and a gamepad-ready control map. Every particle is a soft glow sprite, and when a ghost bumps you mid-run, <b>lightning strikes</b>: jagged additive bolts, a decaying flash light and a gold spark burst.</p>
+    </div>
+
+    <figure class="shot rv" style="margin-bottom:24px">
+      <button class="shot-frame" type="button"><img src="screenshots/pacman3d-title.png" width="1280" height="800" alt="Pac-3D title screen with the ghost roster and control guide" loading="lazy"></button>
+      <figcaption><b>The attract screen.</b> Ghost roster, control guide, PRESS START — a cabinet that introduces itself.</figcaption>
+    </figure>
+
+    <div class="duo" style="margin-bottom:0">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/pacman3d-play.png" width="1280" height="800" alt="Pac-3D gameplay in the neon maze" loading="lazy"></button>
+        <figcaption><b>In a run.</b> The maze glows, the pellets shimmer, and the chase is on.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/pacman3d-zap.png" width="1280" height="800" alt="Lightning strike on a ghost bump in Pac-3D" loading="lazy"></button>
+        <figcaption><b>Lightning on a bump.</b> The ghost-death FX — bolts, flash, sparks. No square quads anywhere.</figcaption>
+      </figure>
+    </div>
+
+    <div class="keys rv" style="margin-top:40px">
+      <span class="key"><kbd>WASD</kbd> / stick · move</span>
+      <span class="key"><kbd>Enter</kbd> / <kbd>A</kbd> start</span>
+      <span class="key"><kbd>Esc</kbd> / <kbd>B</kbd> back</span>
+      <span class="key"><kbd>M</kbd> mute</span>
+      <span class="key"><kbd>R</kbd> restart</span>
+      <span class="key">gamepad ready</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 11 war on tanks ================= -->
+<section class="section" id="tanks" aria-labelledby="tanks-h" style="--acc:#84cc16">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">11 · Steel front</p>
+      <h2 class="h2" id="tanks-h">War on Tanks</h2>
+      <p class="sub"><b>Endless top-down tank combat</b> in one file: drive while waves of enemy armor close in, with a live minimap, an armor bar and a wave counter. Red barrels <b>detonate</b> — chain them, including the enemy's own shells, for bonus score — and kills drop field supplies: repair, double-damage and shields you grab mid-fight.</p>
+    </div>
+
+    <div class="duo" style="margin-bottom:0">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/war-on-tanks-title.png" width="1280" height="800" alt="War on Tanks title screen with the mission briefing cards" loading="lazy"></button>
+        <figcaption><b>Deploy.</b> The briefing cards: endless waves, a live ammo depot, field supply drops.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/war-on-tanks-play.png" width="1280" height="800" alt="War on Tanks gameplay with the tank, enemies and minimap" loading="lazy"></button>
+        <figcaption><b>In the fight.</b> The turret follows your aim; the HUD keeps score, wave and armor in view.</figcaption>
+      </figure>
+    </div>
+
+    <div class="keys rv" style="margin-top:40px">
+      <span class="key"><kbd>WASD</kbd> drive</span>
+      <span class="key">mouse / stick · aim</span>
+      <span class="key"><kbd>Click</kbd> / <kbd>Space</kbd> fire</span>
+      <span class="key"><kbd>P</kbd> pause</span>
+      <span class="key"><kbd>M</kbd> mute</span>
+      <span class="key">gamepad ready</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 12 super mario 3d ================= -->
+<section class="section" id="mario3" aria-labelledby="mario3-h" style="--acc:#ef4444">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">12 · Mushroom Rush</p>
+      <h2 class="h2" id="mario3-h">Super Mario 3D</h2>
+      <p class="sub"><b>A three.js side-scrolling platformer</b> in one file: three stages — meadow, cavern, sky fortress — with stompable goombas, bats and paratroopas, spiny that punishes stomps, <b>? blocks</b> that bump out coins and power-ups, breakable bricks when you're super, moving platforms and a flagpole finish. The meadow is dressed, not bare: alpha-tested grass blades on crossed quads, leaf-cluster canopies and multi-puff clouds, all procedural canvas textures.</p>
+    </div>
+
+    <div class="duo" style="margin-bottom:0">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/super-mario-play.png" width="1280" height="800" alt="Super Mario 3D gameplay on the grass stage with soft blade tufts and leafy trees" loading="lazy"></button>
+        <figcaption><b>Mushroom Meadow.</b> Soft grass, leafy canopies, fluffy clouds — and a ? block row you can actually bump.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/super-mario-cave.png" width="1280" height="800" alt="Super Mario 3D underground cavern stage with lava and crystals" loading="lazy"></button>
+        <figcaption><b>Underground Cavern.</b> Lava gaps, stone platforms and glowing crystals under a dark fog.</figcaption>
+      </figure>
+    </div>
+
+    <div class="keys rv" style="margin-top:40px">
+      <span class="key"><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> move</span>
+      <span class="key"><kbd>Space</kbd> / <kbd>↑</kbd> jump — hold for height</span>
+      <span class="key"><kbd>Shift</kbd> run</span>
+      <span class="key"><kbd>P</kbd> pause</span>
+      <span class="key"><kbd>M</kbd> mute</span>
+      <span class="key"><kbd>R</kbd> restart</span>
+    </div>
+  </div>
+</section>
+
 <!-- ================= why ================= -->
 <section class="section" id="why" aria-labelledby="why-h">
   <div class="container">
@@ -830,7 +954,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
       <div class="wcard rv">
         <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></span>
         <h3>Offline-first</h3>
-        <p>Nothing phones home. The five 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate) fetch three.js from a CDN with an automatic fallback and a polite error screen — everything else runs with no network at all.</p>
+        <p>Nothing phones home. The seven 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks) fetch three.js from a CDN with an automatic fallback and a polite error screen; Nova OS's weather app is the one optional live feed — two open APIs, timeout-capped, with a deterministic simulated fallback. Everything else runs with no network at all.</p>
       </div>
       <div class="wcard rv">
         <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>
@@ -871,7 +995,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
         <button class="copy" type="button" id="copyCmd">Copy</button>
       </div>
 <pre id="runCmd"><span class="c"># open whichever calls to you</span>
-open <b>nova-os.html</b>          <span class="c">← the system: all 11 apps + the 3 games</span>
+open <b>nova-os.html</b>          <span class="c">← the system: all 17 apps + the 9 games</span>
 open <b>subway-rush.html</b>      <span class="c">← 3D runner</span>
 open <b>drop-hero.html</b>        <span class="c">← neon Tetris arena</span>
 open <b>firewall.html</b>         <span class="c">← tower defense</span>
@@ -880,6 +1004,8 @@ open <b>safari-start-page.html</b> <span class="c">← the start page</span>
 open <b>minecraft\index.html</b>  <span class="c">← the voxel sandbox</span>
 open <b>floating-pagoda.html</b>  <span class="c">← the floating island + the dragon</span>
 open <b>minka-estate.html</b>     <span class="c">← the four-seasons minka inn</span>
+open <b>pac-3d.html</b>           <span class="c">← the neon 3D Pac-Man</span>
+open <b>war-on-tanks.html</b>     <span class="c">← endless tank combat</span>
 open <b>index.html</b>            <span class="c">← this tour</span></pre>
     </div>
     <p class="run-note rv">Prefer URLs? Any static server works — <code>npx serve</code>, <code>python -m http.server</code> — then point your browser at it. High scores and settings persist per browser.</p>
@@ -949,7 +1075,7 @@ open <b>index.html</b>            <span class="c">← this tour</span></pre>
         }
       });
     }, { rootMargin: '-40% 0px -55% 0px' });
-    ['nova', 'rail', 'drop', 'firewall', 'space', 'safari', 'voxel', 'pagoda', 'minka', 'run'].forEach(function (id) {
+    ['nova', 'rail', 'drop', 'firewall', 'space', 'safari', 'voxel', 'pagoda', 'minka', 'pac', 'tanks', 'run'].forEach(function (id) {
       var s = document.getElementById(id);
       if (s) nio.observe(s);
     });

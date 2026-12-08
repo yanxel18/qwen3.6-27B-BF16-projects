@@ -383,6 +383,7 @@
         padding: 46px 16px 48px;
       }
       #widget {
+        flex-shrink: 0;
         margin: 4px auto 24px;
         width: 100%;
         max-width: 330px;
@@ -430,10 +431,62 @@
         letter-spacing: 0.5px;
       }
       #appGrid {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        touch-action: pan-x;
+        cursor: grab;
+        padding: 2px 2px 6px;
+      }
+      #appGrid.dragging {
+        cursor: grabbing;
+        scroll-snap-type: none;
+      }
+      #appGrid::-webkit-scrollbar {
+        display: none;
+      }
+      .grid-page {
+        flex: 0 0 100%;
+        width: 100%;
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 24px 8px;
         justify-items: center;
+        align-content: start;
+        scroll-snap-align: start;
+      }
+      #gridDots {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        margin: 4px 0 8px;
+        flex-shrink: 0;
+      }
+      #gridDots button {
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        position: relative;
+      }
+      #gridDots button::after {
+        content: '';
+        position: absolute;
+        inset: 8px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.28);
+        transition: background 0.2s, transform 0.2s;
+      }
+      #gridDots button.on::after {
+        background: #fff;
+        transform: scale(1.3);
       }
       .icon-cell {
         display: flex;
@@ -483,6 +536,7 @@
         letter-spacing: 0.3px;
       }
       #dock {
+        flex-shrink: 0;
         margin-top: auto;
         background: rgba(13, 18, 32, 0.52);
         border: 1px solid rgba(255, 255, 255, 0.1);
@@ -9536,6 +9590,40 @@
         clearTimeout(toastT);
         toastT = setTimeout(() => t.classList.remove('show'), 2200);
       }
+      function notify(title, body, icon, grad) {
+        const n = $('#shNotifs');
+        if (!n) return;
+        const d = mkEl('div', 'notif');
+        d.setAttribute('role', 'button');
+        d.tabIndex = 0;
+        d.setAttribute('aria-label', 'Dismiss notification: ' + title);
+        d.innerHTML =
+          '<span class="ni" style="background:linear-gradient(135deg,' +
+          grad[0] +
+          ',' +
+          grad[1] +
+          ')">' +
+          icon +
+          '</span><div><b>' +
+          title +
+          '</b><p>' +
+          body +
+          '</p></div><time>now</time>';
+        const bye = () => {
+          d.classList.add('bye');
+          AU.tap();
+          setTimeout(() => d.remove(), 260);
+        };
+        d.addEventListener('click', bye);
+        d.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            bye();
+          }
+        });
+        n.prepend(d);
+        while (n.children.length > 6) n.lastChild.remove();
+      }
       /* ================= system state ================= */
       const DEVICE_W = 414,
         DEVICE_H = 860;
@@ -9565,6 +9653,33 @@
         8,
         100,
       );
+      let batteryReal = false;
+      let batteryWarned = false;
+      if (navigator.getBattery) {
+        navigator
+          .getBattery()
+          .then((b) => {
+            batteryReal = true;
+            const upd = () => {
+              battery = Math.round(b.level * 100);
+              LS.set('nova.battery', battery);
+              renderBattery();
+              if (battery <= 20 && !batteryWarned) {
+                batteryWarned = true;
+                notify(
+                  'Battery',
+                  battery + '% left — plug in soon.',
+                  SVG.gear,
+                  ['#DC2626', '#F87171'],
+                );
+              }
+            };
+            upd();
+            b.addEventListener('levelchange', upd);
+            b.addEventListener('chargingchange', upd);
+          })
+          .catch(() => {});
+      }
       /* ================= inline SVG library ================= */
       const SVG = {
         chevL:
@@ -9592,6 +9707,12 @@
         shield:
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8l7.2 3v5.4c0 4.7-3 8.5-7.2 10-4.2-1.5-7.2-5.3-7.2-10V5.8z"/><path d="M12 7.8c1.6 1.5 2.5 2.9 2.5 4.3A2.5 2.5 0 0 1 12 14.6a2.5 2.5 0 0 1-2.5-2.5c0-1.4.9-2.8 2.5-4.3z"/></svg>',
         ship: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6c2.3 2 3.5 4.7 3.5 7.7v3H8.5v-3c0-3 1.2-5.7 3.5-7.7z"/><circle cx="12" cy="9.4" r="1.6"/><path d="M8.5 13.3L6.2 17.2l2.9-.7M15.5 13.3l2.3 3.9-2.9-.7M12 16.6v3.6"/></svg>',
+        pac: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12l9.4-2.6A9.6 9.6 0 1 0 21.4 14.6z"/></svg>',
+        tanks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="12" width="18" height="6.4" rx="2.2"/><rect x="7" y="7.6" width="8.4" height="4.4" rx="1.2"/><path d="M15.4 9.8H21M6 18.4h12"/></svg>',
+        drop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="2.6" width="6.2" height="6.2" rx="1.3"/><rect x="12.8" y="2.6" width="6.2" height="6.2" rx="1.3"/><rect x="8.9" y="10.4" width="6.2" height="6.2" rx="1.3"/><rect x="4.6" y="19" width="14.8" height="2.5" rx="1.2"/></svg>',
+        voxel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.4l8.2 4.7v9.4L12 21.2l-8.2-4.7V7.1z"/><path d="M12 2.4v6.9m0 0l8.2-2.2M12 9.3L3.8 7.1M12 9.3v11.9"/></svg>',
+        pagoda: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.4v2.2M6.2 8.2c1.4-2.3 3.6-3.6 5.8-3.6s4.4 1.3 5.8 3.6M7.6 8.2h8.8M4.6 14c1.5-2.4 4.6-3.8 7.4-3.8s5.9 1.4 7.4 3.8M6.8 14h10.4M8.6 19.6h6.8M9.4 14v5.6m5.2-5.6v5.6"/></svg>',
+        estate: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7.4 9 7.4M5.6 9.4V20h12.8V9.4M10 20v-5.2h4V20"/></svg>',
       };
       /* ================= app registry ================= */
       const APPS = {
@@ -9662,6 +9783,42 @@
           icon: SVG.gear,
           mount: appSet,
         },
+        pac: {
+          name: 'Pac-3D',
+          grad: ['#CA8A04', '#FDE047'],
+          icon: SVG.pac,
+          mount: appGamePac,
+        },
+        tanks: {
+          name: 'War on Tanks',
+          grad: ['#4D7C0F', '#A3E635'],
+          icon: SVG.tanks,
+          mount: appGameTanks,
+        },
+        drop: {
+          name: 'Drop Hero',
+          grad: ['#0EA5E9', '#67E8F9'],
+          icon: SVG.drop,
+          mount: appGameDrop,
+        },
+        voxel: {
+          name: 'Voxelcraft',
+          grad: ['#3F6212', '#84CC16'],
+          icon: SVG.voxel,
+          mount: appGameVoxel,
+        },
+        pagoda: {
+          name: 'Floating Pagoda',
+          grad: ['#B91C1C', '#FB923C'],
+          icon: SVG.pagoda,
+          mount: appGamePagoda,
+        },
+        estate: {
+          name: 'Minka Estate',
+          grad: ['#92400E', '#FBBF24'],
+          icon: SVG.estate,
+          mount: appGameEstate,
+        },
       };
       const GRID_APPS = [
         'calendar',
@@ -9671,6 +9828,12 @@
         'subway',
         'firewall',
         'space',
+        'pac',
+        'tanks',
+        'drop',
+        'voxel',
+        'pagoda',
+        'estate',
         'clock',
         'settings',
         'calc',
@@ -9752,24 +9915,115 @@
       function buildLauncher() {
         const g = $('#appGrid'),
           d = $('#dock');
-        GRID_APPS.forEach((id) => {
-          const cell = mkEl('div', 'icon-cell');
-          const btn = mkEl('button', 'app-ico rip');
-          btn.type = 'button';
-          btn.id = 'ico-' + id;
-          btn.setAttribute('aria-label', 'Open ' + APPS[id].name);
-          btn.style.background =
-            'linear-gradient(135deg,' +
-            APPS[id].grad[0] +
-            ',' +
-            APPS[id].grad[1] +
-            ')';
-          btn.innerHTML = APPS[id].icon;
-          btn.addEventListener('click', () => openApp(id, btn));
-          cell.appendChild(btn);
-          cell.appendChild(mkEl('span', 'app-lbl', APPS[id].name));
-          g.appendChild(cell);
+        // horizontal snap pages, phone-style
+        const PER_PAGE = 9;
+        const pages = [];
+        for (let i = 0; i < GRID_APPS.length; i += PER_PAGE)
+          pages.push(GRID_APPS.slice(i, i + PER_PAGE));
+        pages.forEach((list) => {
+          const page = mkEl('div', 'grid-page');
+          list.forEach((id) => {
+            const cell = mkEl('div', 'icon-cell');
+            const btn = mkEl('button', 'app-ico rip');
+            btn.type = 'button';
+            btn.id = 'ico-' + id;
+            btn.setAttribute('aria-label', 'Open ' + APPS[id].name);
+            btn.style.background =
+              'linear-gradient(135deg,' +
+              APPS[id].grad[0] +
+              ',' +
+              APPS[id].grad[1] +
+              ')';
+            btn.innerHTML = APPS[id].icon;
+            btn.addEventListener('click', () => openApp(id, btn));
+            cell.appendChild(btn);
+            cell.appendChild(mkEl('span', 'app-lbl', APPS[id].name));
+            page.appendChild(cell);
+          });
+          g.appendChild(page);
         });
+        const dots = mkEl('div');
+        dots.id = 'gridDots';
+        pages.forEach((_, i) => {
+          const d = mkEl('button', i === 0 ? 'on' : '');
+          d.type = 'button';
+          d.setAttribute('aria-label', 'App page ' + (i + 1));
+          d.addEventListener('click', () =>
+            g.scrollTo({
+              left: i * g.clientWidth,
+              behavior: effRM() ? 'auto' : 'smooth',
+            }),
+          );
+          dots.appendChild(d);
+        });
+        g.after(dots);
+        g.addEventListener(
+          'scroll',
+          () => {
+            const idx = Math.round(g.scrollLeft / Math.max(g.clientWidth, 1));
+            [...dots.children].forEach((d, i) =>
+              d.classList.toggle('on', i === idx),
+            );
+          },
+          { passive: true },
+        );
+        // desktop wheels: vertical wheel pans the pages sideways
+        g.addEventListener(
+          'wheel',
+          (e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              e.preventDefault();
+              g.scrollLeft += e.deltaY;
+            }
+          },
+          { passive: false },
+        );
+        // mouse-drag paging (touch keeps native pan-x scrolling)
+        let gDrag = null;
+        g.addEventListener('pointerdown', (e) => {
+          if (e.pointerType !== 'mouse' || e.button !== 0) return;
+          gDrag = { x: e.clientX, sl: g.scrollLeft, moved: false };
+        });
+        g.addEventListener('pointermove', (e) => {
+          if (!gDrag) return;
+          const dx = e.clientX - gDrag.x;
+          if (!gDrag.moved && Math.abs(dx) > 6) {
+            gDrag.moved = true;
+            g.classList.add('dragging');
+            try {
+              g.setPointerCapture(e.pointerId);
+            } catch (err) {}
+          }
+          if (gDrag.moved) {
+            g.scrollLeft = gDrag.sl - dx;
+            e.preventDefault();
+          }
+        });
+        const gDragEnd = () => {
+          if (!gDrag) return;
+          const moved = gDrag.moved;
+          gDrag = null;
+          g.classList.remove('dragging');
+          if (!moved) return;
+          const w = Math.max(g.clientWidth, 1);
+          const idx = Math.round(g.scrollLeft / w);
+          g.scrollTo({
+            left: idx * w,
+            behavior: effRM() ? 'auto' : 'smooth',
+          });
+          // swallow the click that a drag-release would otherwise fire on an icon
+          const swallow = (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+          };
+          g.addEventListener('click', swallow, true);
+          setTimeout(
+            () => g.removeEventListener('click', swallow, true),
+            350,
+          );
+        };
+        g.addEventListener('pointerup', gDragEnd);
+        g.addEventListener('pointercancel', gDragEnd);
         DOCK_APPS.forEach((id) => {
           const btn = mkEl('button', 'app-ico rip');
           btn.type = 'button';
@@ -10172,7 +10426,7 @@
             c: ['#7C3AED', '#A855F7'],
             i: SVG.gear,
             t: 'Nova OS',
-            b: 'Welcome aboard. Everything here runs offline from a single HTML file.',
+            b: 'Welcome aboard. Six more games joined the library, and Weather goes live when you have network.',
           },
           {
             c: ['#2563EB', '#38BDF8'],
@@ -10320,6 +10574,33 @@
             backAction();
             return;
           }
+          // home screen: left/right arrows turn the app pages
+          if (
+            (e.key === 'ArrowLeft' || e.key === 'ArrowRight') &&
+            !topId() &&
+            !S.recentsOpen &&
+            !S.shadeOpen
+          ) {
+            const onCtl =
+              e.target instanceof Element &&
+              !!e.target.closest('button,input,textarea');
+            if (onCtl) return;
+            const g = $('#appGrid');
+            const w = Math.max(g.clientWidth, 1);
+            const cur = Math.round(g.scrollLeft / w);
+            const ni = Math.max(
+              0,
+              Math.min(g.children.length - 1, cur + (e.key === 'ArrowRight' ? 1 : -1)),
+            );
+            if (ni !== cur) {
+              g.scrollTo({
+                left: ni * w,
+                behavior: effRM() ? 'auto' : 'smooth',
+              });
+              e.preventDefault();
+            }
+            return;
+          }
           const id = topId();
           if (!id || S.recentsOpen || S.shadeOpen || !APPS[id].key) return;
           const onCtl =
@@ -10359,7 +10640,7 @@
       /* ================= home screen widget ================= */
       function renderWidget() {
         if (typeof wxForecast === 'function') {
-          const f = wxForecast(S.settings.city);
+          const f = wxCacheGet(S.settings.city) || wxForecast(S.settings.city);
           $('#wgTemp').textContent = Math.round(f.cur.temp) + '°';
           $('#wgCond').textContent = f.cur.label;
           $('#wgCity').textContent = S.settings.city;
@@ -10813,16 +11094,18 @@
       }
       /* ================= app: weather (simulated, offline) ================= */
       const WX_CITIES = [
-        { name: 'Tokyo', tz: 'Asia/Tokyo', base: 17, amp: 10 },
-        { name: 'Osaka', tz: 'Asia/Osaka', base: 18, amp: 10 },
-        { name: 'London', tz: 'Europe/London', base: 12, amp: 9 },
-        { name: 'New York', tz: 'America/New_York', base: 13, amp: 12 },
+        { name: 'Tokyo', tz: 'Asia/Tokyo', base: 17, amp: 10, lat: 35.68, lon: 139.69 },
+        { name: 'Osaka', tz: 'Asia/Osaka', base: 18, amp: 10, lat: 34.69, lon: 135.5 },
+        { name: 'London', tz: 'Europe/London', base: 12, amp: 9, lat: 51.51, lon: -0.13 },
+        { name: 'New York', tz: 'America/New_York', base: 13, amp: 12, lat: 40.71, lon: -74.01 },
         {
           name: 'Sydney',
           tz: 'Australia/Sydney',
           base: 16,
           amp: 10,
           south: true,
+          lat: -33.87,
+          lon: 151.21,
         },
       ];
       const WX_LABEL = {
@@ -10937,6 +11220,170 @@
           days,
         };
       }
+      /* ---- live weather via Open-Meteo (optional, cached, offline fallback) ---- */
+      function wxCodeKind(c) {
+        if (c === 0) return 'sun';
+        if (c <= 2) return 'part';
+        if (c === 3 || (c >= 45 && c <= 48)) return 'cloud';
+        if ((c >= 71 && c <= 77) || c === 85 || c === 86) return 'snow';
+        if (c >= 95) return 'storm';
+        return 'rain';
+      }
+      function wxCacheGet(cityName) {
+        const c = LS.get('nova.wx.' + cityName, null);
+        if (!c || Date.now() - c.t > 30 * 60e3) return null;
+        return c.f;
+      }
+      let wxOfflineNotified = false;
+      let wxLiveNotified = false;
+      function wxFetchJson(url, ms) {
+        // corporate proxies can black-hole hosts: never let a fetch hang forever
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), ms);
+        return fetch(url, { signal: c.signal })
+          .then((r) => (r.ok ? r.json() : null))
+          .finally(() => clearTimeout(t));
+      }
+      const WX_SNOW_CODES = [
+        179, 182, 185, 227, 230, 320, 323, 326, 329, 332, 335, 338, 359,
+        362, 365, 368, 371, 374, 377,
+      ];
+      function wxWttrKind(code) {
+        const c = +code;
+        if (c === 113) return 'sun';
+        if (c === 116) return 'part';
+        if (c === 119 || c === 122 || c === 260 || c === 296) return 'cloud';
+        if (c === 200 || c === 386 || c === 389 || c === 392 || c === 395)
+          return 'storm';
+        if (WX_SNOW_CODES.indexOf(c) >= 0) return 'snow';
+        return 'rain';
+      }
+      function wxOmToForecast(j, city, cNow) {
+        if (!j || !j.current || !j.hourly || !j.daily) return null;
+        let start = j.hourly.time.findIndex(
+          (t) => t.slice(11, 13) === pad2(cNow.h),
+        );
+        if (start < 0) start = 0;
+        const hourly = [];
+        for (let i = start; i < start + 24; i++) {
+          const t = j.hourly.time[i];
+          if (!t) break;
+          const kind = wxCodeKind(j.hourly.weather_code[i]);
+          hourly.push({
+            h: +t.slice(11, 13),
+            temp: j.hourly.temperature_2m[i],
+            kind,
+            night: j.hourly.is_day[i] === 0,
+          });
+        }
+        const days = j.daily.time.map((t, i) => ({
+          label:
+            i === 0
+              ? 'Today'
+              : new Date(t.slice(0, 10) + 'T12:00:00').toLocaleDateString(
+                  'en-GB',
+                  { weekday: 'short' },
+                ),
+          hi: Math.round(j.daily.temperature_2m_max[i]),
+          lo: Math.round(j.daily.temperature_2m_min[i]),
+          kind: wxCodeKind(j.daily.weather_code[i]),
+        }));
+        const curKind = wxCodeKind(j.current.weather_code);
+        return {
+          city: city.name,
+          cityTime: pad2(cNow.h) + ':00',
+          cur: {
+            temp: j.current.temperature_2m,
+            kind: curKind,
+            label: WX_LABEL[curKind],
+            phase: wxPhase(cNow.h),
+          },
+          hourly,
+          days,
+        };
+      }
+      function wxWttrToForecast(j, city, cNow) {
+        const cc = j.current_condition && j.current_condition[0];
+        if (!cc) return null;
+        const kindNow = wxWttrKind(cc.weatherCode);
+        const hrs = (j.weather && j.weather[0] && j.weather[0].hourly) || [];
+        const hourly = [];
+        for (let i = 0; i < 24; i++) {
+          const h = (cNow.h + i) % 24;
+          const slot = hrs[Math.floor(i / 3)] || hrs[0];
+          hourly.push({
+            h,
+            temp: slot ? +slot.tempC : +cc.temp_C,
+            kind: slot ? wxWttrKind(slot.weatherCode) : kindNow,
+            night: wxPhase(h) === 'night',
+          });
+        }
+        const days = [];
+        (j.weather || []).slice(0, 5).forEach((d, i) => {
+          days.push({
+            label:
+              i === 0
+                ? 'Today'
+                : new Date(d.date + 'T12:00:00').toLocaleDateString('en-GB', {
+                    weekday: 'short',
+                  }),
+            hi: Math.round(+d.maxtempC),
+            lo: Math.round(+d.mintempC),
+            kind: wxWttrKind(
+              d.hourly && d.hourly[4] ? d.hourly[4].weatherCode : '113',
+            ),
+          });
+        });
+        while (days.length < 5 && days.length)
+          days.push(Object.assign({}, days[days.length - 1]));
+        return {
+          city: city.name,
+          cityTime: pad2(cNow.h) + ':00',
+          cur: {
+            temp: +cc.temp_C,
+            kind: kindNow,
+            label: WX_LABEL[kindNow],
+            phase: wxPhase(cNow.h),
+          },
+          hourly,
+          days,
+        };
+      }
+      function wxFetchLive(cityName, force) {
+        return new Promise((resolve) => {
+          const city =
+            WX_CITIES.find((c) => c.name === cityName) || WX_CITIES[0];
+          const cached = wxCacheGet(cityName);
+          if (S.settings.plane) return resolve(cached);
+          if (!force && cached) return resolve(cached);
+          const cNow = tzParts(city.tz, new Date());
+          const omUrl =
+            'https://api.open-meteo.com/v1/forecast?latitude=' +
+            city.lat +
+            '&longitude=' +
+            city.lon +
+            '&current=temperature_2m,weather_code,is_day' +
+            '&hourly=temperature_2m,weather_code,is_day' +
+            '&daily=weather_code,temperature_2m_max,temperature_2m_min' +
+            '&forecast_days=5&timezone=auto';
+          const wttrUrl =
+            'https://wttr.in/' + encodeURIComponent(city.name) + '?format=j1';
+          // two providers race; whichever answers first wins, 5s cap each
+          Promise.all([
+            wxFetchJson(omUrl, 5000)
+              .then((j) => wxOmToForecast(j, city, cNow))
+              .catch(() => null),
+            wxFetchJson(wttrUrl, 5000)
+              .then((j) => (j ? wxWttrToForecast(j, city, cNow) : null))
+              .catch(() => null),
+          ]).then((rs) => {
+            const f = rs[0] || rs[1];
+            if (!f) return resolve(null);
+            LS.set('nova.wx.' + cityName, { t: Date.now(), f });
+            resolve(f);
+          });
+        });
+      }
       function wiIcon(kind, night) {
         const cls =
           'wi' + (kind === 'part' ? ' part' : '') + (night ? ' night' : '');
@@ -10962,12 +11409,24 @@
         v.innerHTML =
           '<div class="appbar"><button type="button" class="ab-back rip" aria-label="Back">' +
           SVG.chevL +
-          '</button><span class="ab-title">Weather</span><span class="ab-sub">simulated</span></div>' +
+          '</button><span class="ab-title">Weather</span><span class="ab-sub" id="wxSrc">simulated</span><div class="ab-actions"><button type="button" class="chip-btn rip" id="wxRetry">Retry</button></div></div>' +
           '<div class="appbody" id="wxBody" style="padding-top:2px;padding-bottom:44px"></div>';
         const body = v.querySelector('#wxBody');
         v.querySelector('.ab-back').addEventListener('click', () =>
           closeApp('wx', true),
         );
+        v.querySelector('#wxRetry').addEventListener('click', () => {
+          toast('Retrying live weather…');
+          wxFetchLive(S.settings.city, true).then((lf) => {
+            if (!lf) {
+              toast('Still unreachable — providers blocked on this network');
+              return;
+            }
+            renderWidget();
+            refresh(false, true);
+            toast('Live weather updated');
+          });
+        });
         function wdRow(d, weekMin, range) {
           const pos = range > 0 ? ((d.lo - weekMin) / range) * 100 : 0;
           const wid =
@@ -10988,8 +11447,11 @@
             '°</span></div>'
           );
         }
-        function refresh(anim) {
-          const f = wxForecast(S.settings.city);
+        function refresh(anim, fromFetch) {
+          const cached = wxCacheGet(S.settings.city);
+          const f = cached || wxForecast(S.settings.city);
+          const srcEl = v.querySelector('#wxSrc');
+          if (srcEl) srcEl.textContent = cached ? 'live' : 'simulated';
           const weekMin = Math.min.apply(
             null,
             f.days.map((d) => d.lo),
@@ -11048,7 +11510,7 @@
             '<div class="wx-days">' +
             f.days.map((d) => wdRow(d, weekMin, range)).join('') +
             '</div>' +
-            '<div class="wx-note">Simulated offline forecast · deterministic per day</div>';
+            '<div class="wx-note">Live via Open-Meteo when online · cached 30 min · falls back to simulated offline</div>';
           body.querySelectorAll('.wc-chip').forEach((b) =>
             b.addEventListener('click', () => {
               if (b.dataset.city === S.settings.city) return;
@@ -11060,6 +11522,38 @@
               vib(8);
             }),
           );
+          if (!fromFetch) {
+            wxFetchLive(S.settings.city).then((lf) => {
+              if (!lf) {
+                if (!wxOfflineNotified) {
+                  wxOfflineNotified = true;
+                  notify(
+                    'Weather',
+                    'Weather providers unreachable from this network — simulated forecast running. Tap Retry in the Weather app to try again.',
+                    SVG.wx,
+                    ['#2563EB', '#38BDF8'],
+                  );
+                }
+                return;
+              }
+              renderWidget();
+              refresh(false, true);
+              if (!wxLiveNotified) {
+                wxLiveNotified = true;
+                notify(
+                  'Weather',
+                  'Live forecast · ' +
+                    lf.city +
+                    ' ' +
+                    Math.round(lf.cur.temp) +
+                    '° ' +
+                    lf.cur.label,
+                  SVG.wx,
+                  ['#2563EB', '#38BDF8'],
+                );
+              }
+            });
+          }
           if (anim && !effRM()) {
             body.style.animation = 'none';
             void body.offsetWidth;
@@ -11345,7 +11839,7 @@
         const raw = document.getElementById(tplId).textContent;
         return raw.split(GAME_SCRIPT_TOKEN).join('<' + '/scr' + 'ipt>');
       }
-      function mountEmbeddedGame(v, appId, tplId, label) {
+      function mountEmbeddedGame(v, appId, tplId, label, srcFile) {
         v.innerHTML =
           '<div class="appbar"><button type="button" class="ab-back rip" aria-label="Back">' +
           SVG.chevL +
@@ -11368,7 +11862,8 @@
             frame.focus();
           } catch (err) {}
         });
-        frame.srcdoc = readGameDoc(tplId);
+        if (srcFile) frame.src = srcFile;
+        else frame.srcdoc = readGameDoc(tplId);
         v.querySelector('.ab-back').addEventListener('click', () =>
           closeApp(appId, true),
         );
@@ -11381,6 +11876,24 @@
       }
       function appGameSpace(v) {
         mountEmbeddedGame(v, 'space', 'tpl-space', 'Space Impact');
+      }
+      function appGamePac(v) {
+        mountEmbeddedGame(v, 'pac', null, 'Pac-3D', 'pac-3d.html');
+      }
+      function appGameTanks(v) {
+        mountEmbeddedGame(v, 'tanks', null, 'War on Tanks', 'war-on-tanks.html');
+      }
+      function appGameDrop(v) {
+        mountEmbeddedGame(v, 'drop', null, 'Drop Hero', 'drop-hero.html');
+      }
+      function appGameVoxel(v) {
+        mountEmbeddedGame(v, 'voxel', null, 'Voxelcraft', 'minecraft/index.html');
+      }
+      function appGamePagoda(v) {
+        mountEmbeddedGame(v, 'pagoda', null, 'Floating Pagoda', 'floating-pagoda.html');
+      }
+      function appGameEstate(v) {
+        mountEmbeddedGame(v, 'estate', null, 'Minka Estate', 'minka-estate.html');
       }
       /* ================= app: 2048 ================= */
       function sizeFor(val, size) {
@@ -12150,7 +12663,7 @@
           '</div>' +
           '<div class="set-group"><h4>About</h4>' +
           '<div class="about-box"><div class="about-ver">NOVA OS 1.0</div>' +
-          'A single-file pocket operating system.<br>Built with vanilla HTML, CSS &amp; JavaScript.<br>No network calls required — everything runs offline.</div>' +
+          'A single-file pocket operating system.<br>Built with vanilla HTML, CSS &amp; JavaScript.<br>Weather goes live via Open-Meteo when online — everything else runs offline.</div>' +
           '</div></div>';
         const q = (s) => v.querySelector(s);
         q('.ab-back').addEventListener('click', () =>
@@ -12230,6 +12743,7 @@
         tickClock();
         setInterval(tickClock, 1000);
         setInterval(() => {
+          if (batteryReal) return; // real hardware report owns the level now
           battery = clamp(battery - 1, 8, 100);
           LS.set('nova.battery', battery);
           renderBattery();

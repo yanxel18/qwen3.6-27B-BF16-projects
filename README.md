@@ -1,6 +1,6 @@
 # qwen-27B-test-apps
 
-**Nine self-contained web experiences. Each one is a single HTML file — open it and it runs.**
+**Twelve self-contained web experiences. Each one is a single HTML file — open it and it runs.**
 
 No build step. No `node_modules`. No backend. Just double-click, in modern browsers, on any OS.
 
@@ -12,7 +12,7 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 
 | App | Genre | File | Needs internet |
 |---|---|---|---|
-| [Nova OS](#1-nova-os--pocket-operating-system) | Simulated smartphone OS with 11 built-in apps | `nova-os.html` | only for Rail Rush's 3D engine (has CDN fallback) |
+| [Nova OS](#1-nova-os--pocket-operating-system) | Simulated smartphone OS with 17 built-in apps — nine games inside | `nova-os.html` | optional — weather races two open APIs, falls back to simulated |
 | [Rail Rush 3D](#2-rail-rush-3d--subway-rush) | 3D endless subway runner | `subway-rush.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
 | [Drop Hero](#7-drop-hero--neon-tetris) | 3D neon Tetris in a Guitar-Hero-style arena | `drop-hero.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
 | [Firewall: Circuit Defense](#3-firewall--circuit-defense) | Tower defense on 8 rotating circuits | `firewall.html` | no — fully offline |
@@ -21,6 +21,9 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 | [Voxelcraft](#6-voxelcraft--voxel-sandbox) | Minecraft-style 3D voxel sandbox | `minecraft/index.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
 | [Floating Pagoda](#8-floating-pagoda--the-dusk-flight) | Floating island at dusk with a fluffy white-maned dragon | `floating-pagoda.html` | yes — three.js from CDN (jsDelivr import map, polite CDN-error screen) |
 | [Minka Estate](#9-minka-estate--the-four-seasons) | Floating-island minka inn diorama that lives through all four seasons | `minka-estate.html` | yes — three.js from CDN (jsDelivr import map, polite CDN-error screen) |
+| [Pac-3D](#10-pac-3d--neon-arcade-edition) | 3D Pac-Man neon arcade edition — lightning strikes on a ghost bump | `pac-3d.html` | yes — three.js from CDN (jsDelivr import map, polite CDN-error screen) |
+| [War on Tanks](#11-war-on-tanks--steel-front) | Endless top-down tank combat with chain-detonating barrels | `war-on-tanks.html` | yes — three.js from CDN (jsDelivr import map, polite CDN-error screen) |
+| [Super Mario 3D](#12-super-mario-3d--mushroom-rush) | 3D platformer — stomp goombas, bump ? blocks, reach the flag | `super-mario-3d.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
 
 **Also:** [`index.html`](index.html) — a single-file marketing page for this collection (open it for a visual tour of every screen).
 
@@ -42,6 +45,11 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 <td align="center"><img src="screenshots/floating-pagoda.png" width="150" alt="Floating Pagoda at dusk"><br><b>Floating Pagoda</b><br><sub>the island + the dragon</sub></td>
 <td align="center"><img src="screenshots/minka-estate-spring.png" width="150" alt="Minka Estate in spring"><br><b>Minka Estate</b><br><sub>the four seasons</sub></td>
 </tr>
+<tr>
+<td align="center"><img src="screenshots/pacman3d-title.png" width="150" alt="Pac-3D title screen"><br><b>Pac-3D</b><br><sub>neon arcade edition</sub></td>
+<td align="center"><img src="screenshots/war-on-tanks-title.png" width="150" alt="War on Tanks title screen"><br><b>War on Tanks</b><br><sub>steel front</sub></td>
+<td align="center"><img src="screenshots/super-mario-play.png" width="150" alt="Super Mario 3D gameplay"><br><b>Super Mario 3D</b><br><sub>mushroom rush</sub></td>
+</tr>
 </table>
 
 ---
@@ -58,6 +66,9 @@ open safari-start-page.html
 open minecraft\index.html  ← the 3D voxel sandbox
 open floating-pagoda.html  ← the floating island + the dragon
 open minka-estate.html     ← the four-seasons minka inn
+open pac-3d.html           ← the neon 3D Pac-Man
+open war-on-tanks.html     ← endless top-down tank combat
+open super-mario-3d.html   ← the three.js platformer
 open index.html            ← the marketing tour of everything above
 ```
 
@@ -71,7 +82,7 @@ The collection also ships with its own marketing page: one HTML file that tours 
 
 <img src="screenshots/pitch-hero.png" width="680" alt="Pitch page hero: headline, stats and the Nova OS device">
 
-The lineup strip — nine apps, nine cards, one accent color each:
+The lineup strip — twelve apps, twelve cards, one accent color each:
 
 <img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the nine apps">
 
@@ -85,15 +96,17 @@ Seven screens of it are captured in [`screenshots/`](screenshots) as `pitch-*.pn
 
 ## 1. Nova OS — pocket operating system
 
-`nova-os.html` — a full simulated smartphone: boot animation, launcher, status bar, notification shade, task switcher, three wallpapers and **eleven working apps**, all in one file of vanilla HTML/CSS/JS. On desktop it renders a phone frame that auto-scales to your window; on a small screen it goes full-bleed and uses your real device.
+`nova-os.html` — a full simulated smartphone: boot animation, launcher, status bar, notification shade, task switcher, three wallpapers and **seventeen working apps — nine of them games** — all in one file of vanilla HTML/CSS/JS. On desktop it renders a phone frame that auto-scales to your window; on a small screen it goes full-bleed and uses your real device.
 
 **Boot.** The NOVA star logo, a loading bar, "tap anywhere to skip".
 
 <img src="screenshots/nova-os-boot.png" width="280" alt="Nova OS boot screen">
 
-**Home.** Live clock, date and a weather widget (tap it to open Weather), the 11-app grid, and a dock with Calculator, Weather, Clock and Notes. The status bar keeps track of time, signal, Wi-Fi and a battery that slowly drains.
+**Home.** Live clock, date and a weather widget (tap it to open Weather), the 17-app grid that **pages left and right like a real phone launcher** — mouse drag, touch swipe, scroll wheel, the page dots or the arrow keys all turn the page — and a dock with Calculator, Weather, Clock and Notes. The status bar keeps track of time, signal, Wi-Fi and a battery that reads the real charge when the browser offers it, and drains gently otherwise.
 
-<img src="screenshots/nova-os-home.png" width="280" alt="Nova OS home screen">
+<img src="screenshots/nova-os-home.png" width="280" alt="Nova OS home screen, page one"> <img src="screenshots/nova-os-home2.png" width="280" alt="Nova OS home screen, page two">
+
+*Page one carries the everyday apps; page two the rest. Drag sideways, or tap the dots — the grid snaps page by page, never scrolls vertically.*
 
 ### The built-in apps
 
@@ -101,7 +114,7 @@ Seven screens of it are captured in [`screenshots/`](screenshots) as `pitch-*.pn
 
 <img src="screenshots/nova-os-calc.png" width="220" alt="Calculator">
 
-**Weather** — a *simulated* forecast engine: five cities (Tokyo, Osaka, London, New York, Sydney) on their real time zones, seasonal temperature curves, six sky conditions and day/dawn/dusk/night phases. No API keys, no network — the same city on the same date always gives the same weather.
+**Weather** — **live when the network allows it**: the app races Open-Meteo and wttr.in (5-second caps, first answer wins, 30-minute cache) and labels itself `live` in the header. When the providers are unreachable it falls back to a deterministic *simulated* engine — five cities (Tokyo, Osaka, London, New York, Sydney) on their real time zones, seasonal temperature curves, six sky conditions and day/dawn/dusk/night phases — labelled `simulated`, with a Retry chip and an honest notification instead of a spinner. No API keys, ever.
 
 <img src="screenshots/nova-os-weather.png" width="220" alt="Weather">
 
@@ -129,13 +142,17 @@ Seven screens of it are captured in [`screenshots/`](screenshots) as `pitch-*.pn
 
 <img src="screenshots/nova-os-settings.png" width="220" alt="Settings">
 
-### The three games, inside the phone
+### The nine games, inside the phone
 
-Rail Rush, Firewall and Space Impact ship as embedded apps — the same code as their standalone files, mirrored in at build time (see [Developer notes](#developer-notes)) and rendered in srcdoc iframes, so the games even adapt to the portrait device.
+Three games ship as embedded apps — the same code as their standalone files, mirrored in at build time (see [Developer notes](#developer-notes)) and rendered in srcdoc iframes, so the games even adapt to the portrait device. The other six — Pac-3D, War on Tanks, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate — are **linked, not duplicated**: the launcher hands each one its sibling file in an `iframe src`, so the games always track their source and the OS file stays lean.
 
 <img src="screenshots/nova-os-subway.png" width="220" alt="Subway Rush on Nova OS"> <img src="screenshots/nova-os-firewall.png" width="220" alt="Firewall on Nova OS"> <img src="screenshots/nova-os-space.png" width="220" alt="Space Impact on Nova OS">
 
 *Subway Rush · Firewall · Space Impact — the same games, at home on the little screen. The circuit auto-rotates for portrait; the LCD scales to fit.*
+
+<img src="screenshots/nova-os-pac.png" width="280" alt="Pac-3D running inside Nova OS">
+
+*Pac-3D loaded from `pac-3d.html` straight into the phone — the linked-game pattern at work.*
 
 ### System screens
 
@@ -151,7 +168,7 @@ Rail Rush, Firewall and Space Impact ship as embedded apps — the same code as 
 
 ## 2. Rail Rush 3D — Subway Rush
 
-`subway-rush.html` — a three.js endless runner. You're **Jake** (cap, sideburns, sneakers, skateboard) riding through a subway corridor: switch between three tracks, jump trains, slide under signs, and **land on train roofs to ride them**. Pigeons, cats, dogs and rabbits keep the city alive.
+`subway-rush.html` — a three.js endless runner. You're **Kai** (rust beanie, mustard hoodie, sneakers, skateboard) riding through a subway corridor: switch between three tracks, jump trains, slide under signs, and **land on train roofs to ride them**. Pigeons, cats, dogs and rabbits keep the city alive.
 
 **Menu.** Title, tagline (*"Outrun the express. Grab the coins. Own the rooftops."*), the control guide and your best score.
 
@@ -163,7 +180,7 @@ Rail Rush, Firewall and Space Impact ship as embedded apps — the same code as 
 
 And in portrait, straight from a real capture session:
 
-<img src="screenshots/subway-jake-gameplay.png" width="250" alt="Jake in a run">
+<img src="screenshots/subway-jake-gameplay.png" width="250" alt="Kai in a run">
 
 **Paused** — `P` or `Esc`, resume any time.
 
@@ -186,9 +203,9 @@ And in portrait, straight from a real capture session:
 
 Touch: swipe to steer. If the CDN is unreachable you get a clear "CDN ERROR" screen instead of a silent blank page.
 
-*Curious how Jake is built? He's a fully parametric three.js rig. `node .subway-sheet.js` extracts him into a front/side/back model sheet:*
+*Curious how Kai is built? He's a fully parametric three.js rig. `node .subway-sheet.js` extracts him into a front/side/back model sheet:*
 
-<img src="screenshots/subway-jake-model-sheet.png" width="720" alt="Jake model sheet">
+<img src="screenshots/subway-jake-model-sheet.png" width="720" alt="Kai model sheet">
 
 ---
 
@@ -429,13 +446,103 @@ Every tile, leaf, petal, stone and lantern is drawn in code — pure 3D geometry
 
 ---
 
+## 10. Pac-3D — neon arcade edition
+
+`pac-3d.html` — Pac-Man rebuilt in **three.js as a neon arcade cabinet**: a glowing maze floating on a starfield, the four ghosts with their classic personalities (Blinky the chaser, Pinky the ambusher, Inky the flanker, Clyde the coward), camera-relative movement and a gamepad-ready control map. Every particle is a soft radial glow sprite — no square quads anywhere — and when a ghost bumps you mid-run, **lightning strikes**: jagged additive bolts, a decaying flash light and a gold spark burst.
+
+**Title.** The cabinet attract screen — ghost roster, control guide, "PRESS START".
+
+<img src="screenshots/pacman3d-title.png" width="680" alt="Pac-3D title screen with the ghost roster and controls">
+
+**In a run.** The maze glows, the pellets shimmer, and the chase is on.
+
+<img src="screenshots/pacman3d-play.png" width="680" alt="Pac-3D gameplay in the neon maze">
+
+**Lightning on a ghost bump.** The death FX: bolts, flash and sparks — the bump reads as a hit, not a glitch.
+
+<img src="screenshots/pacman3d-zap.png" width="680" alt="Lightning strike effect on a ghost bump in Pac-3D">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `A` / `Enter` | start & confirm |
+| left stick / `WASD` | move — camera-relative |
+| `B` / `Esc` | back · quit to title |
+| `X` / `M` | mute |
+| `Y` / `R` | restart |
+
+Single file · three.js from the jsDelivr import map · gamepad ready · polite CDN-error screen if the network blocks it.
+
+---
+
+## 11. War on Tanks — steel front
+
+`war-on-tanks.html` — **endless top-down tank combat** in one file: you drive a tank across a battlefield while waves of enemy armor close in, with a live minimap, an armor bar and a wave counter. Red barrels **detonate** — chain them, including the enemy's own shells, for bonus score — and kills drop field supplies: repair, double-damage and shields you grab mid-fight.
+
+**Title.** The deploy screen with the wave / ammo / supply briefing.
+
+<img src="screenshots/war-on-tanks-title.png" width="680" alt="War on Tanks title screen with the mission briefing cards">
+
+**In the fight.** The turret follows your aim while the HUD keeps score, wave, hostiles and armor in view.
+
+<img src="screenshots/war-on-tanks-play.png" width="680" alt="War on Tanks gameplay with the tank, enemies and minimap">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `W` `S` / `A` `D` | throttle & steer |
+| mouse / right stick | aim the turret |
+| `Click` / `Space` / `RT` | fire |
+| `A` / `Enter` · `P` | start & pause |
+| `B` / `Esc` | quit to title |
+| `X` / `M` | mute |
+
+Single file · three.js from the jsDelivr import map · gamepad ready · polite CDN-error screen.
+
+---
+
+## 12. Super Mario 3D — Mushroom Rush
+
+`super-mario-3d.html` — a **three.js side-scrolling platformer** in one file: three stages (Mushroom Meadow, Underground Cavern, Sky Fortress), stompable goombas / bats / paratroopas, spiny that punishes stomps, `?` blocks that bump out coins and power-ups, bricks that shatter when you're super, moving platforms, lava gaps and a flagpole finish with a time bonus.
+
+**The meadow is dressed, not bare.** Soft grass is alpha-tested blade tufts on crossed quads with per-instance tint — never cone triangles — tree canopies are leaf-cluster alpha silhouettes wrapped around a shadow-casting core, and every cloud is a cluster of overlapping puffs. Every texture is a procedural canvas draw; no image files.
+
+**Menu.** Stage select, control guide and best score.
+
+<img src="screenshots/super-mario-menu.png" width="680" alt="Super Mario 3D menu with stage select">
+
+**In a run.** The HUD tracks score, coins, world, time and lives; a contact-shadow blob grounds the jump under the camera.
+
+<img src="screenshots/super-mario-play.png" width="680" alt="Super Mario 3D gameplay on the grass stage">
+
+**Underground Cavern.** Lava gaps, stone platforms and glowing crystals under a dark fog.
+
+<img src="screenshots/super-mario-cave.png" width="680" alt="Super Mario 3D underground cavern stage">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `←` `→` / `A` `D` | move |
+| `Space` / `↑` / `W` | jump — hold for height |
+| `Shift` / `X` | run |
+| `P` / `Esc` | pause |
+| `M` | mute |
+| `R` | restart (game over / win) |
+
+Touch: on-screen d-pad with JUMP and RUN buttons. Single file · three.js from cdnjs with a jsdelivr fallback · polite CDN-error screen.
+
+---
+
 ## Developer notes
 
 ### Repo layout
 
 ```
 ├── index.html              # single-file marketing tour of the collection
-├── nova-os.html            # the pocket OS (embeds the three games)
+├── nova-os.html            # the pocket OS (3 games inline + 6 linked)
 ├── subway-rush.html        # Rail Rush 3D — source of truth
 ├── drop-hero.html          # Drop Hero — neon Tetris arena, source of truth
 ├── firewall.html           # Firewall — source of truth
@@ -444,20 +551,29 @@ Every tile, leaf, petal, stone and lantern is drawn in code — pure 3D geometry
 ├── minecraft/index.html    # Voxelcraft — the 3D voxel sandbox
 ├── floating-pagoda.html    # Floating Pagoda — floating island + fluffy dragon
 ├── minka-estate.html       # Minka Estate — four-seasons floating-island inn diorama
+├── pac-3d.html             # Pac-3D — neon arcade Pac-Man, source of truth
+├── war-on-tanks.html       # War on Tanks — endless tank combat, source of truth
+├── super-mario-3d.html     # Super Mario 3D — three.js platformer, source of truth
 ├── screenshots/            # README & pitch imagery
 ├── .fw-sync.js             # mirrors firewall.html  → tpl-firewall in nova-os.html
 ├── .si-sync.js             # mirrors space-impact.html → tpl-space  in nova-os.html
 ├── .subway-sync.js         # mirrors subway-rush.html → tpl-subway in nova-os.html
-├── .subway-sheet.js        # extracts Jake's rig into a 3-view model sheet HTML
+├── .subway-sheet.js        # extracts the rider's rig into a 3-view model sheet HTML
 └── .shots/                 # screenshot & test tooling (puppeteer-core, pngjs);
                             # check-drop-hero.js = 33-check Drop Hero smoke test
                             # (+ visual/pitch checks), shot-*.js = capture scripts,
                             # verify-melody.js = pixel-level mascot likeness check,
                             # check-floating-pagoda.js = 11-check pagoda smoke test,
-                            # check-minka-estate.js = minka estate season smoke test
+                            # check-minka-estate.js = minka estate season smoke test,
+                            # check-pac-3d.js = 15-check Pac-3D smoke test + zap probe,
+                            # check-war-on-tanks.js = War on Tanks smoke test,
+                            # check-super-mario-3d.js = Super Mario 3D smoke test
+                            # + jump-reachability probe (bump a ? block),
+                            # check-nova-os.js = 14-check Nova OS smoke test,
+                            # shot-nova-refresh.js = re-captures the Nova OS home/weather/game shots
 ```
 
-**Sync convention:** the standalone game files are the source of truth. Nova OS carries each game as an inline `<script type="text/html">` template that it restores at load time into a srcdoc iframe. Internal `</script>` tags are stored as the token `__NOVA_SCRIPT_END__` so the template stays parseable (Rail Rush loads three.js from a CDN, so it has two). After editing a game, run e.g. `node .fw-sync.js` to mirror it into `nova-os.html` — the scripts include sanity checks that fail loudly on unexpected structure.
+**Sync convention:** the standalone game files are the source of truth. Nova OS carries each game as an inline `<script type="text/html">` template that it restores at load time into a srcdoc iframe. Internal `</script>` tags are stored as the token `__NOVA_SCRIPT_END__` so the template stays parseable (Rail Rush loads three.js from a CDN, so it has two). After editing a game, run e.g. `node .fw-sync.js` to mirror it into `nova-os.html` — the scripts include sanity checks that fail loudly on unexpected structure. The six linked games (Pac-3D, War on Tanks, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate) are **not** mirrored — the launcher iframes their source files directly, so they can never drift.
 
 **Screenshots:** `cd .shots && npm i`, then `npm run shot` walks every app and screen in headless Chrome and writes the PNGs here; `node verify.js` re-checks them (pixel stats + targeted color checks + DOM assertions). Every capture asserts the on-screen state it claims, so a misnamed screenshot fails loudly instead of shipping.
 
@@ -466,7 +582,7 @@ Every tile, leaf, petal, stone and lantern is drawn in code — pure 3D geometry
 ### Engineering traits across the set
 
 - **Single-file everything** — one HTML per app (and the pitch page); CSS and JS inline; no frameworks.
-- **Offline-first** — nothing calls the network except the three.js CDN load for the five 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate), each with an explicit CDN-error screen (the first three also try a fallback CDN).
+- **Offline-first** — nothing calls the network except the three.js CDN load for the eight 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks, Super Mario 3D), each with an explicit CDN-error screen (the first three also try a fallback CDN), and Nova OS's optional live weather — two open weather APIs, timeout-capped, with a deterministic simulated fallback.
 - **Persistent** — scores, notes, events, weather-city, mute, wallpaper and settings survive reloads via `localStorage`, all behind safe try/catch wrappers.
 - **Keyboard & touch** — every app is playable without a mouse; every mouse action has a touch equivalent.
 - **Respectful of preferences** — `prefers-reduced-motion` is honored (overridable in Nova OS Settings), focus rings and ARIA labels throughout, `aria-live` where it matters.
