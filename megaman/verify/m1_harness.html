@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>M1 harness — texture bake verification</title>
+<style>body{margin:0;background:#000}#game-root{width:100vw;height:100vh}</style>
+</head>
+<body>
+<div id="game-root"></div>
+<script src="../vendor/phaser.min.js"></script>
+<script src="../js/graphics/Palettes.js"></script>
+<script src="../js/graphics/SpriteGen.js"></script>
+<script src="../js/graphics/SheetArt.js"></script>
+<script src="../js/audio/SoundSynth.js"></script>
+<script src="../js/scenes/BootScene.js"></script>
+<script>
+(function () {
+  'use strict';
+  var game = new Phaser.Game({
+    type: Phaser.CANVAS,
+    parent: 'game-root',
+    width: 384,
+    height: 216,
+    pixelArt: true,
+    roundPixels: true,
+    backgroundColor: '#05060a',
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    physics: { default: 'arcade', arcade: { gravity: { y: 980 } } },
+    scene: [window.BootScene]
+  });
+  // Force atlas debug view regardless of URL (BootScene honours ?atlas=1).
+  window.__READY = true;
+  setTimeout(function () {
+    var boot = game.scene.getScene('Boot');
+    window.__VERIFY = boot ? window.SpriteGen.verify(boot) : { ok: false, errors: ['no Boot scene'], count: 0 };
+    window.__DONE = true;
+  }, 4000);
+})();
+</script>
+</body>
+</html>

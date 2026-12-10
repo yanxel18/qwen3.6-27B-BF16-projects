@@ -1,6 +1,6 @@
 # qwen-27B-test-apps
 
-**Twelve self-contained web experiences. Each one is a single HTML file — open it and it runs.**
+**Fourteen self-contained web experiences. Each one opens from a single entry point — open it and it runs.**
 
 No build step. No `node_modules`. No backend. Just double-click, in modern browsers, on any OS.
 
@@ -24,6 +24,8 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 | [Pac-3D](#10-pac-3d--neon-arcade-edition) | 3D Pac-Man neon arcade edition — lightning strikes on a ghost bump | `pac-3d.html` | yes — three.js from CDN (jsDelivr import map, polite CDN-error screen) |
 | [War on Tanks](#11-war-on-tanks--steel-front) | Endless top-down tank combat with chain-detonating barrels | `war-on-tanks.html` | yes — three.js from CDN (jsDelivr import map, polite CDN-error screen) |
 | [Super Mario 3D](#12-super-mario-3d--mushroom-rush) | 3D platformer — stomp goombas, bump ? blocks, reach the flag | `super-mario-3d.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
+| [Super Mario 2D](#13-super-mario-2d--classic-pixel) | Canvas-2D NES homage — shell kicks, ? blocks, flagpole + castle | `super-mario-2d.html` | no — fully offline (canvas 2D, zero libraries) |
+| [MEGA-CORE 10](#14-mega-core-10--rip-sheet-run-and-gun) | Phaser run-and-gun homage — 10 stages, 3 hunters, 8 masters + Omega, rip-sheet sprites | `megaman/index.html` | yes — Phaser from CDN (vendored offline fallback) |
 
 **Also:** [`index.html`](index.html) — a single-file marketing page for this collection (open it for a visual tour of every screen).
 
@@ -50,6 +52,10 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 <td align="center"><img src="screenshots/war-on-tanks-title.png" width="150" alt="War on Tanks title screen"><br><b>War on Tanks</b><br><sub>steel front</sub></td>
 <td align="center"><img src="screenshots/super-mario-play.png" width="150" alt="Super Mario 3D gameplay"><br><b>Super Mario 3D</b><br><sub>mushroom rush</sub></td>
 </tr>
+<tr>
+<td align="center"><img src="screenshots/super-mario-2d-play.png" width="150" alt="Super Mario 2D gameplay"><br><b>Super Mario 2D</b><br><sub>classic pixel homage</sub></td>
+<td align="center"><img src="screenshots/megaman-title.png" width="150" alt="MEGA-CORE 10 title screen"><br><b>MEGA-CORE 10</b><br><sub>rip-sheet run-and-gun</sub></td>
+</tr>
 </table>
 
 ---
@@ -69,6 +75,8 @@ open minka-estate.html     ← the four-seasons minka inn
 open pac-3d.html           ← the neon 3D Pac-Man
 open war-on-tanks.html     ← endless top-down tank combat
 open super-mario-3d.html   ← the three.js platformer
+open super-mario-2d.html   ← the pixel-faithful 2D homage
+open megaman\index.html    ← the rip-sheet run-and-gun
 open index.html            ← the marketing tour of everything above
 ```
 
@@ -82,7 +90,7 @@ The collection also ships with its own marketing page: one HTML file that tours 
 
 <img src="screenshots/pitch-hero.png" width="680" alt="Pitch page hero: headline, stats and the Nova OS device">
 
-The lineup strip — twelve apps, twelve cards, one accent color each:
+The lineup strip — fourteen apps, fourteen cards, one accent color each:
 
 <img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the nine apps">
 
@@ -536,6 +544,74 @@ Touch: on-screen d-pad with JUMP and RUN buttons. Single file · three.js from c
 
 ---
 
+## 13. Super Mario 2D — Classic Pixel
+
+`super-mario-2d.html` — a **canvas-2D homage to the NES original** in one file of vanilla JS: 256×240 internal resolution, 16px tiles, integer upscale, no libraries and no network. Tile physics with run acceleration, stompable goombas and koopas with **shell kicks**, ? blocks, bricks, a hidden 1-up, mushroom power-up, a ticking clock, lives cards and the flagpole + castle finish with a time bonus.
+
+**The lives card.** World card and ×3 lives before the drop-in.
+
+<img src="screenshots/super-mario-2d-card.png" width="680" alt="Super Mario 2D world card with lives">
+
+**In a run.** Super form on the brick row — bumped ? blocks, coins and goombas.
+
+<img src="screenshots/super-mario-2d-big.png" width="680" alt="Super Mario 2D super form on bricks with coins and goombas">
+
+**Course clear.** Flagpole down, time bonus tallied against the clock.
+
+<img src="screenshots/super-mario-2d-clear.png" width="680" alt="Super Mario 2D course clear with time bonus">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `←` `→` / `A` `D` | move |
+| `Z` / `Space` / `↑` | jump |
+| `Shift` / `X` | run |
+| `M` | music on/off |
+
+Click the canvas once if keys do nothing (focus). Single file · canvas 2D · fully offline.
+
+---
+
+## 14. MEGA-CORE 10 — Rip-Sheet Run-and-Gun
+
+`megaman/index.html` — a **Phaser 3.80 run-and-gun homage** and the collection's one multi-file app: a small static folder with its own JS modules, a vendored engine copy and a reference-art library. Ten generated stages, three switchable hunters (UNIT-X / UNIT-Z / UNIT-A), eight Robot-Master-style bosses plus the Guardian gate with its Goliath mid-boss and the Omega Overlord final form, a weapon-get / ending flow, bolts, heart tanks, extra lives, a shop, and a WebAudio chiptune synth.
+
+**Title.** The three hunters on the select line — dressed from the ripped classic sprite sheets.
+
+<img src="screenshots/megaman-title.png" width="680" alt="MEGA-CORE 10 title screen with the three hunters">
+
+**In a run.** A rip-sheet hunter over a generated night-city stage — hearts, weapon meter and pickup drops inside the 384×216 budget.
+
+<img src="screenshots/megaman-play.png" width="680" alt="MEGA-CORE 10 gameplay">
+
+**Master fight.** Boss poses come from the ripped sheets too — re-slotted onto the procedural 48×48 frames, nine poses per master.
+
+<img src="screenshots/megaman-boss.png" width="680" alt="MEGA-CORE 10 robot master boss fight">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `←` `→` / `A` `D` | move |
+| `Z` / `Space` | jump |
+| `X` / `J` | fire — hold to charge (3 tiers) |
+| `Shift` / `C` | dash |
+| `Q` | switch hunter |
+| `E` | cycle weapon |
+| `V` / `F` | sub-tank heal |
+| `Esc` | pause |
+
+**Art pipeline — rip sheets with a procedural fallback.** The classic sheets in [`megaman/reference/`](megaman/reference) load at runtime: `js/graphics/SheetArt.js` crops cells out of them and re-registers them under the exact texture keys and frame names `js/graphics/SpriteGen.js` bakes, so gameplay code never knows which pipeline painted a frame. The procedural bakery still runs first as the fallback — any sheet that fails to load (missing file, `file://` canvas taint) leaves its texture procedural, and `?art=proc` forces the pure-procedural pipeline. Cell boxes were derived with `megaman/verify/analyze-sheets.js` (pure-Node PNG decode, Adam7 deinterlace included) and eyeballed with `verify/sheetview.js`.
+
+**Verified headless.** `megaman/verify/` carries its own puppeteer harnesses: `check-m1.js` (texture bake + sheet overlay), `check-m2.js` (routing, mechanics, boss flow, screens) and `check-playthrough.js` (all 10 stages end-to-end — boss kills, weapon gets, the Guardian gate, Omega phase 2, ending credits).
+
+The ripped sheets are Capcom-owned artwork, used here as fan-homage reference art for a non-commercial tech showcase; all original characters, stages and code are our own. Credit stays with Capcom and the rip-pack authors listed in [`megaman/reference/README.md`](megaman/reference/README.md).
+
+Multi-file folder · Phaser 3.80.1 from CDN with a vendored offline copy · chiptune synth · rip-sheet sprites with procedural fallback.
+
+---
+
 ## Developer notes
 
 ### Repo layout
@@ -554,6 +630,10 @@ Touch: on-screen d-pad with JUMP and RUN buttons. Single file · three.js from c
 ├── pac-3d.html             # Pac-3D — neon arcade Pac-Man, source of truth
 ├── war-on-tanks.html       # War on Tanks — endless tank combat, source of truth
 ├── super-mario-3d.html     # Super Mario 3D — three.js platformer, source of truth
+├── super-mario-2d.html     # Super Mario 2D — canvas-2D NES homage, source of truth
+├── megaman/                # MEGA-CORE 10 — Phaser run-and-gun (the one multi-file app)
+│                           #   index.html + js/ modules + vendor/ Phaser copy
+│                           #   reference/ ripped sprite sheets + its own verify/ harnesses
 ├── screenshots/            # README & pitch imagery
 ├── .fw-sync.js             # mirrors firewall.html  → tpl-firewall in nova-os.html
 ├── .si-sync.js             # mirrors space-impact.html → tpl-space  in nova-os.html
@@ -569,6 +649,7 @@ Touch: on-screen d-pad with JUMP and RUN buttons. Single file · three.js from c
                             # check-war-on-tanks.js = War on Tanks smoke test,
                             # check-super-mario-3d.js = Super Mario 3D smoke test
                             # + jump-reachability probe (bump a ? block),
+                            # check-super-mario-2d.js = Super Mario 2D smoke test,
                             # check-nova-os.js = 14-check Nova OS smoke test,
                             # shot-nova-refresh.js = re-captures the Nova OS home/weather/game shots
 ```
@@ -581,8 +662,8 @@ Touch: on-screen d-pad with JUMP and RUN buttons. Single file · three.js from c
 
 ### Engineering traits across the set
 
-- **Single-file everything** — one HTML per app (and the pitch page); CSS and JS inline; no frameworks.
-- **Offline-first** — nothing calls the network except the three.js CDN load for the eight 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks, Super Mario 3D), each with an explicit CDN-error screen (the first three also try a fallback CDN), and Nova OS's optional live weather — two open weather APIs, timeout-capped, with a deterministic simulated fallback.
+- **Single-file everything** — one HTML per app (and the pitch page); CSS and JS inline; no frameworks. MEGA-CORE 10 is the one exception by design — a small static folder with its own JS modules, because its sprite-overlay pipeline needs sibling folders for the engine copy and the reference art.
+- **Offline-first** — nothing calls the network except the three.js CDN load for the eight 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks, Super Mario 3D), each with an explicit CDN-error screen (the first three also try a fallback CDN), MEGA-CORE 10's Phaser load (CDN chain with a vendored offline copy behind it), and Nova OS's optional live weather — two open weather APIs, timeout-capped, with a deterministic simulated fallback.
 - **Persistent** — scores, notes, events, weather-city, mute, wallpaper and settings survive reloads via `localStorage`, all behind safe try/catch wrappers.
 - **Keyboard & touch** — every app is playable without a mouse; every mouse action has a touch equivalent.
 - **Respectful of preferences** — `prefers-reduced-motion` is honored (overridable in Nova OS Settings), focus rings and ARIA labels throughout, `aria-live` where it matters.

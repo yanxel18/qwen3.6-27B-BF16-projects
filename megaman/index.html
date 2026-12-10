@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MEGA-CORE 10 — 16-Bit Action Platformer</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="game-root"></div>
+
+<div id="loader-screen">
+  <div id="loader-box">
+    <div id="loader-title">MEGA-CORE&nbsp;10</div>
+    <div id="loader-bar"><div id="loader-fill"></div></div>
+    <div id="loader-status">LINKING ENGINE…</div>
+  </div>
+</div>
+
+<div id="fatal-screen" hidden>
+  <div id="fatal-box">
+    <div id="fatal-title">SYSTEM FAILURE</div>
+    <div id="fatal-msg"></div>
+  </div>
+</div>
+
+<script>
+/* MEGA-CORE 10 bootstrap.
+   Phaser 3.80.1 is loaded per spec from CDN, with a jsDelivr mirror and a
+   local vendor copy as fallbacks, then the game scripts are injected in
+   dependency order. Any hard failure surfaces on the fatal screen instead
+   of a silent black page. */
+(function () {
+  'use strict';
+
+  var PHASER_SOURCES = [
+    'https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js',
+    'https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js',
+    'vendor/phaser.min.js'
+  ];
+
+  var GAME_SCRIPTS = [
+    'js/graphics/Palettes.js',
+    'js/graphics/SpriteGen.js',
+    'js/graphics/SheetArt.js',
+    'js/audio/SoundSynth.js',
+    'js/data/StageBuilder.js',
+    'js/data/StageData1_4.js',
+    'js/data/StageData5_8.js',
+    'js/data/StageData9_10.js',
+    'js/entities/Projectile.js',
+    'js/entities/Enemy.js',
+    'js/entities/Boss.js',
+    'js/entities/Pickup.js',
+    'js/entities/Player.js',
+    'js/scenes/BootScene.js',
+    'js/scenes/TitleScene.js',
+    'js/scenes/SelectScene.js',
+    'js/scenes/ShopScene.js',
+    'js/scenes/GameScene.js',
+    'js/scenes/VictoryScene.js',
+    'js/main.js'
+  ];
+
+  var fill = document.getElementById('loader-fill');
+  var status = document.getElementById('loader-status');
+
+  function setProgress (frac, label) {
+    fill.style.width = Math.round(frac * 100) + '%';
+    if (label) status.textContent = label;
+  }
+
+  function fatal (msg) {
+    document.getElementById('loader-screen').hidden = true;
+    var fs = document.getElementById('fatal-screen');
+    fs.hidden = false;
+    document.getElementById('fatal-msg').textContent = msg;
+  }
+
+  function loadScript (src, onDone, onFail) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = function () { onDone(); };
+    s.onerror = function () { onFail('Failed to load ' + src); };
+    document.head.appendChild(s);
+  }
+
+  function loadChain (list, idx, labelFn) {
+    if (idx >= list.length) return;
+    setProgress(idx / list.length, labelFn ? labelFn(list[idx]) : null);
+    loadScript(list[idx],
+      function () { loadChain(list, idx + 1, labelFn); },
+      function () { fatal('Engine script missing: ' + list[idx]); });
+  }
+
+  function loadPhaser (idx) {
+    if (idx >= PHASER_SOURCES.length) {
+      fatal('Could not reach the Phaser 3.80.1 engine (all CDNs and the local ' +
+            'vendor copy failed). Check the network connection and reload.');
+      return;
+    }
+    setProgress(0.05, 'LINKING PHASER 3.80.1…');
+    loadScript(PHASER_SOURCES[idx],
+      function () {
+        if (!window.Phaser) { loadPhaser(idx + 1); return; }
+        setProgress(0.2, 'ENGINE ONLINE');
+        loadChain(GAME_SCRIPTS, 0, function (src) {
+          return 'LOADING ' + src.replace('js/', '').toUpperCase();
+        });
+      },
+      function () { loadPhaser(idx + 1); });
+  }
+
+  window.addEventListener('DOMContentLoaded', function () { loadPhaser(0); });
+})();
+</script>
+</body>
+</html>

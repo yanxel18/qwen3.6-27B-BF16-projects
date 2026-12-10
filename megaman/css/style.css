@@ -1,0 +1,80 @@
+/* MEGA-CORE 10 — crisp pixel presentation on a black void. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  font-family: "Courier New", Courier, monospace;
+}
+
+#game-root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+}
+
+#game-root canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  outline: none;
+}
+
+/* ---- boot loader ---- */
+
+#loader-screen, #fatal-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #05060a;
+  z-index: 50;
+}
+
+#loader-screen[hidden], #fatal-screen[hidden] { display: none; }
+
+#loader-box, #fatal-box {
+  width: min(420px, 84vw);
+  text-align: center;
+  color: #cfe6ff;
+}
+
+#loader-title, #fatal-title {
+  font-size: 22px;
+  letter-spacing: 4px;
+  font-weight: bold;
+  color: #6fd8ff;
+  text-shadow: 0 0 12px rgba(62, 155, 232, 0.8);
+  margin-bottom: 18px;
+}
+
+#fatal-title { color: #ff5a4e; text-shadow: 0 0 12px rgba(212, 43, 62, 0.8); }
+
+#loader-bar {
+  height: 10px;
+  border: 2px solid #2e5f8f;
+  background: #0a1220;
+  margin-bottom: 12px;
+}
+
+#loader-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #2e9be8, #7fe3ff);
+  transition: width 0.25s ease;
+}
+
+#loader-status, #fatal-msg {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #8fb4d8;
+  line-height: 1.7;
+}
+
+#fatal-msg { color: #ffb0a8; }

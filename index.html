@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Apps — twelve single-file web experiences</title>
-<meta name="description" content="A collection of self-contained web apps and games. Each one is a single HTML file — open it and it runs. Nova OS, Rail Rush 3D, Firewall, Space Impact, a Safari start page, Voxelcraft, a floating pagoda island with a fluffy white-maned dragon, a four-seasons floating minka inn diorama, and a three.js Mario-style platformer.">
+<title>Nova Apps — fourteen single-file web experiences</title>
+<meta name="description" content="A collection of self-contained web apps and games. Each one is a single HTML file — open it and it runs. Nova OS, Rail Rush 3D, Firewall, Space Impact, a Safari start page, Voxelcraft, a floating pagoda island with a fluffy white-maned dragon, a four-seasons floating minka inn diorama, a three.js Mario-style platformer, a pixel-faithful 2D Mario homage, and a Phaser run-and-gun homage with ripped sprite sheets.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l6.8 21.2L60 32l-21.2 6.8L32 60l-6.8-21.2L4 32l21.2-6.8z' fill='%237c3aed'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -356,6 +356,9 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
       <a href="#minka">Minka</a>
       <a href="#pac">Pac-3D</a>
       <a href="#tanks">Tanks</a>
+      <a href="#mario3">Mario 3D</a>
+      <a href="#mario2">Mario 2D</a>
+      <a href="#megaman">MEGA-CORE</a>
       <a href="#run">Run it</a>
     </nav>
   </div>
@@ -368,16 +371,16 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
   <div class="container hero-grid">
     <div>
       <p class="eyebrow">Single file · Zero build · Offline-first</p>
-      <h1 id="hero-h">Twelve apps.<br>Twelve HTML files.<br><span class="grad">Zero dependencies.</span></h1>
-      <p class="lede">A collection of self-contained web experiences — a <b>pocket operating system</b>, a <b>3D subway runner</b>, a <b>neon 3D Tetris arena</b>, a <b>circuit-defense tower game</b>, an <b>84-pixel space shooter</b>, a pixel-faithful <b>start page</b>, a fully procedural <b>voxel sandbox</b>, a <b>floating pagoda island</b> with a fluffy white-maned dragon, a <b>four-seasons minka inn</b> diorama, a <b>neon 3D Pac-Man</b> with lightning strikes on a ghost bump, an <b>endless top-down tank fight</b>, and a <b>three.js platformer</b> with stompable goombas and bumpable ? blocks. Double-click any file and it just runs. No build step, no <code>node_modules</code>, no backend.</p>
+      <h1 id="hero-h">Fourteen apps.<br>Open and run.<br><span class="grad">Zero dependencies.</span></h1>
+      <p class="lede">A collection of self-contained web experiences — a <b>pocket operating system</b>, a <b>3D subway runner</b>, a <b>neon 3D Tetris arena</b>, a <b>circuit-defense tower game</b>, an <b>84-pixel space shooter</b>, a pixel-faithful <b>start page</b>, a fully procedural <b>voxel sandbox</b>, a <b>floating pagoda island</b> with a fluffy white-maned dragon, a <b>four-seasons minka inn</b> diorama, a <b>neon 3D Pac-Man</b> with lightning strikes on a ghost bump, an <b>endless top-down tank fight</b>, a <b>three.js platformer</b> with stompable goombas and bumpable ? blocks, and a <b>256×240 pixel-faithful 2D Mario</b> homage to the NES original. Double-click any file and it just runs. No build step, no <code>node_modules</code>, no backend.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#lineup">Take the tour</a>
         <a class="btn btn-ghost" href="#run">How to run</a>
       </div>
       <ul class="stats" role="list">
-        <li><i aria-hidden="true"></i><span><b>11</b> apps</span></li>
+        <li><i aria-hidden="true"></i><span><b>14</b> apps</span></li>
         <li><i aria-hidden="true"></i><span><b>17</b> built into Nova OS</span></li>
-        <li><i aria-hidden="true"></i><span><b>60</b> verified screenshots</span></li>
+        <li><i aria-hidden="true"></i><span><b>70</b> verified screenshots</span></li>
         <li><i aria-hidden="true"></i><span><b>0</b> dependencies</span></li>
       </ul>
     </div>
@@ -469,6 +472,18 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
         <span class="tile"><img src="screenshots/super-mario-play.png" width="1280" height="800" alt="Super Mario 3D gameplay on the grass stage" loading="lazy"></span>
         <h3>Super Mario 3D</h3>
         <p>Three.js platformer — stomp goombas, bump ? blocks, reach the flag</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#mario2" style="--acc:#f43f5e">
+        <span class="tile"><img src="screenshots/super-mario-2d-play.png" width="1280" height="800" alt="Super Mario 2D gameplay on World 1-1" loading="lazy"></span>
+        <h3>Super Mario 2D</h3>
+        <p>Canvas-2D NES homage — 256×240 pixels, shell kicks, ? blocks, flagpole</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#megaman" style="--acc:#38bdf8">
+        <span class="tile"><img src="screenshots/megaman-title.png" width="1280" height="800" alt="MEGA-CORE 10 title screen with the three hunters" loading="lazy"></span>
+        <h3>MEGA-CORE 10</h3>
+        <p>Phaser 3 run-and-gun — 10 stages, 3 hunters, 8 masters + Omega, rip-sheet sprites</p>
         <span class="go">Open tour →</span>
       </a>
     </div>
@@ -937,6 +952,63 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
   </div>
 </section>
 
+<!-- ================= 13 super mario 2d ================= -->
+<section class="section" id="mario2" aria-labelledby="mario2-h" style="--acc:#f43f5e">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">13 · Classic Pixel</p>
+      <h2 class="h2" id="mario2-h">Super Mario 2D</h2>
+      <p class="sub"><b>A canvas-2D homage to the NES original</b> — 256×240 internal resolution, 16px tiles, integer upscale, zero libraries. Tile physics with run acceleration, stompable goombas and koopas with <b>shell kicks</b>, ? blocks, bricks, a hidden 1-up, mushroom power-up, a ticking clock, lives cards and the flagpole-plus-castle finish.</p>
+    </div>
+
+    <div class="duo" style="margin-bottom:0">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/super-mario-2d-big.png" width="1280" height="800" alt="Super Mario 2D as Super Mario on a brick ledge with coins and goombas" loading="lazy"></button>
+        <figcaption><b>Super form.</b> Bumped ? blocks, spinning coins and goombas — the whole 1-1 grammar in 16px tiles.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/super-mario-2d-clear.png" width="1280" height="800" alt="Super Mario 2D course clear screen with time bonus" loading="lazy"></button>
+        <figcaption><b>Course clear.</b> Flagpole down — the ticking clock's time bonus tallied, then the castle.</figcaption>
+      </figure>
+    </div>
+
+    <div class="keys rv" style="margin-top:40px">
+      <span class="key"><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd> move</span>
+      <span class="key"><kbd>Z</kbd> / <kbd>Space</kbd> / <kbd>↑</kbd> jump</span>
+      <span class="key"><kbd>Shift</kbd> / <kbd>X</kbd> run</span>
+      <span class="key"><kbd>M</kbd> music</span>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="megaman" aria-labelledby="megaman-h" style="--acc:#38bdf8">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">14 · Rip-Sheet Run-and-Gun</p>
+      <h2 class="h2" id="megaman-h">MEGA-CORE 10</h2>
+      <p class="sub"><b>A Phaser 3 run-and-gun homage</b> — 384×216 logical pixels, three playable hunters (UNIT-X / UNIT-Z / UNIT-A), ten generated stages, eight Robot Masters plus the Twin Guardians and Omega Overlord, an item economy and a shop. Since v1.1 the cast is dressed from <b>ripped classic sprite sheets</b>: <code>js/graphics/SheetArt.js</code> crops cells out of <code>reference/</code> and re-registers them under the procedural bakery's exact texture keys, with the pure-procedural pipeline kept as a one-flag fallback (<code>?art=proc</code>).</p>
+    </div>
+
+    <div class="duo" style="margin-bottom:0">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/megaman-play.png" width="1280" height="800" alt="MEGA-CORE 10 gameplay on a night-city stage" loading="lazy"></button>
+        <figcaption><b>In a run.</b> Rip-sheet hunter over a generated night-city stage — hearts, weapon meter and pickup drops all live in the 384×216 budget.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/megaman-boss.png" width="1280" height="800" alt="MEGA-CORE 10 robot master boss fight" loading="lazy"></button>
+        <figcaption><b>Master fight.</b> Boss poses come from the ripped sheets too — nine poses per master, re-slotted onto the procedural 48×48 frames.</figcaption>
+      </figure>
+    </div>
+
+    <div class="keys rv" style="margin-top:40px">
+      <span class="key"><kbd>←</kbd> <kbd>→</kbd> move</span>
+      <span class="key"><kbd>Z</kbd> / <kbd>Space</kbd> jump</span>
+      <span class="key"><kbd>X</kbd> fire (hold = charge)</span>
+      <span class="key"><kbd>Q</kbd> switch hunter</span>
+    </div>
+  </div>
+</section>
+
 <!-- ================= why ================= -->
 <section class="section" id="why" aria-labelledby="why-h">
   <div class="container">
@@ -948,13 +1020,13 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
     <div class="why-grid">
       <div class="wcard rv">
         <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
-        <h3>One file, zero build</h3>
-        <p>Every app — including this page — is a single HTML document with inline CSS and JS. There is nothing to install, bundle or deploy.</p>
+        <h3>One door, zero build</h3>
+        <p>Every app — including this page — opens from a single HTML document with inline CSS and JS; MEGA-CORE 10 keeps its modules and art sheets in tidy sibling folders beside that door. There is nothing to install, bundle or deploy.</p>
       </div>
       <div class="wcard rv">
         <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></span>
         <h3>Offline-first</h3>
-        <p>Nothing phones home. The seven 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks) fetch three.js from a CDN with an automatic fallback and a polite error screen; Nova OS's weather app is the one optional live feed — two open APIs, timeout-capped, with a deterministic simulated fallback. Everything else runs with no network at all.</p>
+        <p>Nothing phones home. The eight 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks, Super Mario 3D) fetch three.js from a CDN with an automatic fallback and a polite error screen, and MEGA-CORE 10 fetches Phaser from a CDN with a vendored offline copy behind it; Nova OS's weather app is the one optional live feed — two open APIs, timeout-capped, with a deterministic simulated fallback. Everything else runs with no network at all.</p>
       </div>
       <div class="wcard rv">
         <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>
@@ -1006,6 +1078,9 @@ open <b>floating-pagoda.html</b>  <span class="c">← the floating island + the 
 open <b>minka-estate.html</b>     <span class="c">← the four-seasons minka inn</span>
 open <b>pac-3d.html</b>           <span class="c">← the neon 3D Pac-Man</span>
 open <b>war-on-tanks.html</b>     <span class="c">← endless tank combat</span>
+open <b>super-mario-3d.html</b>   <span class="c">← the three.js platformer</span>
+open <b>super-mario-2d.html</b>   <span class="c">← the pixel-faithful 2D homage</span>
+open <b>megaman\index.html</b>    <span class="c">← the rip-sheet run-and-gun</span>
 open <b>index.html</b>            <span class="c">← this tour</span></pre>
     </div>
     <p class="run-note rv">Prefer URLs? Any static server works — <code>npx serve</code>, <code>python -m http.server</code> — then point your browser at it. High scores and settings persist per browser.</p>
@@ -1075,7 +1150,7 @@ open <b>index.html</b>            <span class="c">← this tour</span></pre>
         }
       });
     }, { rootMargin: '-40% 0px -55% 0px' });
-    ['nova', 'rail', 'drop', 'firewall', 'space', 'safari', 'voxel', 'pagoda', 'minka', 'pac', 'tanks', 'run'].forEach(function (id) {
+    ['nova', 'rail', 'drop', 'firewall', 'space', 'safari', 'voxel', 'pagoda', 'minka', 'pac', 'tanks', 'mario3', 'mario2', 'megaman', 'run'].forEach(function (id) {
       var s = document.getElementById(id);
       if (s) nio.observe(s);
     });
