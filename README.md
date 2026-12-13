@@ -1,6 +1,6 @@
 # qwen-27B-test-apps
 
-**Eighteen self-contained web experiences. Each one opens from a single entry point — open it and it runs.**
+**Nineteen self-contained web experiences. Each one opens from a single entry point — open it and it runs.**
 
 No build step. No `node_modules`. No backend. Just double-click, in modern browsers, on any OS.
 
@@ -30,6 +30,7 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 | [Sakura Floating Island](#16-sakura-floating-island--petals-over-the-pond) | Cherry-blossom floating island — koi pond, waterfall, bridge, lanterns | `sakura-floating-island.html` | yes — three.js from CDN (jsDelivr import map) |
 | [Pawville](#17-pawville--svg-virtual-pet) | SVG virtual pet — care for a procedurally drawn companion | `pawville/index.html` | no — fully offline (vanilla JS + SVG, zero libraries) |
 | [Tokyo Tower](#18-tokyo-tower--333-meters-of-lattice-steel) | 333 m lattice landmark at day, dusk and night above a living instanced city | `tokyo-tower.html` | no — fully offline (three.js r147 inlined into the file) |
+| [Street Racer](#19-street-racer--vesta-corte-v12) | V12 grand tourer showroom + night-highway arcade racer against three AI rivals | `street-racer/index.html` | yes — three.js from CDN (jsDelivr import map, polite CDN-error screen) |
 
 **Also:** [`index.html`](index.html) — a single-file marketing page for this collection (open it for a visual tour of every screen).
 
@@ -66,6 +67,9 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 <td align="center"><img src="screenshots/sakura-island.png" width="150" alt="Sakura Floating Island with koi pond and blossoms"><br><b>Sakura Island</b><br><sub>petals over the pond</sub></td>
 <td align="center"><img src="screenshots/pawville-home.png" width="150" alt="Pawville living room with your virtual pet"><br><b>Pawville</b><br><sub>SVG virtual pet</sub></td>
 </tr>
+<tr>
+<td align="center" colspan="3"><img src="screenshots/street-racer-showroom.png" width="150" alt="VESTA CORTE V12 on the showroom turntable"><br><b>Street Racer</b><br><sub>V12 showroom + night highway race</sub></td>
+</tr>
 </table>
 
 ---
@@ -91,6 +95,7 @@ open iron-squall.html      ← raw-WebGL2 storm-arena hover-tank
 open sakura-floating-island.html ← the cherry-blossom floating island
 open pawville\index.html   ← the SVG virtual pet
 open tokyo-tower.html      ← the 333 m lattice landmark
+open street-racer\index.html ← the V12 showroom + night highway race
 open index.html            ← the marketing tour of everything above
 ```
 
@@ -104,9 +109,9 @@ The collection also ships with its own marketing page: one HTML file that tours 
 
 <img src="screenshots/pitch-hero.png" width="680" alt="Pitch page hero: headline, stats and the Nova OS device">
 
-The lineup strip — eighteen apps, eighteen cards, one accent color each:
+The lineup strip — nineteen apps, nineteen cards, one accent color each:
 
-<img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the nine apps">
+<img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the nineteen apps">
 
 …then the deep dives, starting with the 3D runner:
 
@@ -746,6 +751,32 @@ Single file · three.js r147 inlined · fully offline · ~1.9M triangles · proc
 
 ---
 
+## 19. Street Racer — VESTA CORTE V12
+
+**File:** `street-racer/index.html` · **Genre:** 3D car showroom + arcade street racer · **Needs internet:** yes — three.js r160 from jsDelivr (import map, polite CDN-error screen)
+
+Two apps in one file. The first is a **showroom**: a procedural, LaFerrari-inspired grand tourer — the whole body is **lofted from parametric cross-section tables**, so greenhouse, haunches and rockers read as one continuous surface — finished in clearcoat `MeshPhysicalMaterial` paint in **five swatches**, over a **black roof**, dark-gray star-spoke wheels with **yellow calipers**, and a **tan leather cockpit visible through the tinted glass**. It turns on a segmented turntable in a PMREM-baked light-box studio above a mirror-polished `Reflector` floor, with four camera presets (hero 3/4, front aero, wheel & caliper, rear diffuser) and a headlight toggle.
+
+The second is the **race**: press `Enter` — or DRIVE NOW — and the same car is on a **night coast highway**, a closed circuit of varied curvature and elevation lit by sodium and cyan lamps, with **three AI rivals** on a rubber-band that keeps the pack honest, a **7-speed gearbox**, fixed **1/120 s substep** physics, **drift that charges nitro**, skidmarks, tire smoke, sparks and a chase camera that widens its FOV under boost. The V12 note is **synthesized live** with the Web Audio API — layered detuned saws and triangles tracking the revs, no audio files.
+
+| Control | Action |
+|---|---|
+| `W` / `S` | throttle / brake |
+| `A` / `D` | steer |
+| `space` | handbrake — swings the tail and charges nitro |
+| `shift` | burn nitro |
+| `c` | cycle camera — chase / bumper / orbit |
+| `r` | reset to the grid |
+| `tab` | back to the showroom |
+
+The HUD reads speed, gear, lap, position and the nitro bar; a corner minimap draws the circuit and every car on it.
+
+**Verified headless.** `.shots/check-street-racer.js` boots the page under SwiftShader and asserts 16 checks: no runtime or console errors, the showroom mounting with the coupe closed over its cockpit, every paint swatch and camera preset responding, the drive mode booting, the gearbox and speed climbing, drift and nitro flags firing, rivals lapping, and the HUD and minimap rendering — and re-captures the five `street-racer-*.png` shots.
+
+Single file · three.js r160 from CDN · showroom + race in one scene graph · procedural everything.
+
+---
+
 ## Developer notes
 
 ### Repo layout
@@ -772,6 +803,7 @@ Single file · three.js r147 inlined · fully offline · ~1.9M triangles · proc
 ├── sakura-floating-island.html # Sakura Floating Island — three.js cherry-blossom diorama
 ├── pawville/               # Pawville — SVG virtual pet (index.html + styles.css + src/ modules)
 ├── tokyo-tower.html        # Tokyo Tower — 333 m lattice landmark + living city, three.js inlined
+├── street-racer/index.html # Street Racer — V12 showroom + night highway racer, three.js from CDN
 ├── screenshots/            # README & pitch imagery
 ├── .fw-sync.js             # mirrors firewall.html  → tpl-firewall in nova-os.html
 ├── .si-sync.js             # mirrors space-impact.html → tpl-space  in nova-os.html
@@ -793,6 +825,8 @@ Single file · three.js r147 inlined · fully offline · ~1.9M triangles · proc
                             # (boot + triangle budget + presets + restart),
                             # check-tokyo-tower.js = 18-check Tokyo Tower smoke test
                             # (boot + HUD + modes + camera presets + animation),
+                            # check-street-racer.js = 16-check Street Racer smoke test
+                            # (showroom + race + HUD + drift/nitro),
                             # shot-nova-refresh.js = re-captures the Nova OS home/weather/game shots
 ```
 
