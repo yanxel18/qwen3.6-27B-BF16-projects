@@ -1,0 +1,4291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IRON SQUALL --storm-arena hover-tank</title>
+<style>
+  :root{ --hud:#9fd8ff; --hud-dim:#4a7a99; --warn:#ff5d4a; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05070a;
+    font-family:"Consolas","SF Mono","Menlo",monospace;user-select:none}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+  .hud{position:fixed;pointer-events:none;color:var(--hud);
+    text-shadow:0 0 6px rgba(80,180,255,.35);font-size:12px;line-height:1.5;
+    letter-spacing:.06em;z-index:5}
+  .hud b{color:#dff2ff;font-weight:600}
+  #hud-tl{top:14px;left:16px}
+  #hud-tr{top:14px;right:16px;text-align:right}
+  #hud-bl{bottom:14px;left:16px}
+  #hud-br{bottom:14px;right:16px;text-align:right;pointer-events:auto}
+  #radar{display:block;margin:0 0 8px auto;border:1px solid var(--hud-dim);
+    border-radius:50%;background:rgba(6,14,22,.62);
+    box-shadow:0 0 14px rgba(60,160,255,.18) inset,0 0 10px rgba(0,0,0,.5)}
+  .bar{width:190px;height:9px;border:1px solid var(--hud-dim);margin:3px 0 6px;
+    background:rgba(10,20,30,.55);position:relative;overflow:hidden}
+  .bar>i{position:absolute;inset:0;transform-origin:left center;
+    background:linear-gradient(90deg,#2f8dff,#7fd4ff);transition:transform .12s linear}
+  #hullFill.low{background:linear-gradient(90deg,#ff3b2f,#ff9d6d)}
+  #boostFill{background:linear-gradient(90deg,#ffb02f,#ffe97f)}
+  .lbl{color:var(--hud-dim);font-size:10px;text-transform:uppercase}
+  #hud button, #hud-br button{pointer-events:auto;background:rgba(12,24,36,.72);color:var(--hud);
+    border:1px solid var(--hud-dim);font:inherit;font-size:11px;letter-spacing:.08em;
+    padding:5px 10px;margin-left:6px;cursor:pointer;text-transform:uppercase}
+  #hud button:hover{background:rgba(40,80,120,.8);color:#fff}
+  #hint{color:var(--hud-dim);font-size:10px;margin-top:5px}
+  #overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;
+    justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 50% 42%,#101c2a 0%,#05070a 70%);
+    color:var(--hud);text-align:center;transition:opacity .5s}
+  #overlay.hidden{opacity:0;pointer-events:none}
+  #overlay h1{font-size:52px;letter-spacing:.34em;color:#dff2ff;font-weight:700;
+    text-shadow:0 0 24px rgba(90,190,255,.55);margin-bottom:6px;padding-left:.34em}
+  #overlay h2{font-size:12px;letter-spacing:.5em;color:var(--hud-dim);font-weight:400;
+    text-transform:uppercase;margin-bottom:34px;padding-left:.5em}
+  #overlay .ctl{font-size:12px;color:var(--hud-dim);line-height:2;margin-bottom:30px}
+  #overlay .ctl b{color:var(--hud)}
+  #playBtn{pointer-events:auto;background:rgba(20,50,80,.6);border:1px solid #7fd4ff;
+    color:#dff2ff;font:inherit;font-size:15px;letter-spacing:.3em;padding:12px 42px;
+    cursor:pointer;text-transform:uppercase}
+  #playBtn:hover{background:rgba(50,110,170,.75);box-shadow:0 0 22px rgba(90,190,255,.4)}
+  #errbox{position:fixed;left:0;right:0;top:0;max-height:60%;overflow:auto;z-index:50;
+    background:rgba(40,4,4,.94);color:#ffb4ab;font:11px/1.5 monospace;white-space:pre-wrap;
+    padding:14px 18px;display:none;border-bottom:2px solid #ff5d4a}
+  #crosshair{position:fixed;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;
+    z-index:4;pointer-events:none;opacity:.75}
+  #compass{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:5;
+    pointer-events:none;opacity:.92}
+  #crosshair:before,#crosshair:after{content:"";position:absolute;background:var(--hud)}
+  #crosshair:before{left:10px;top:0;width:2px;height:22px}
+  #crosshair:after{top:10px;left:0;height:2px;width:22px}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="crosshair"></div>
+<canvas id="compass" width="300" height="40"></canvas>
+
+<div class="hud" id="hud-tl">
+  <div class="lbl">Hull Integrity</div>
+  <div class="bar"><i id="hullFill"></i></div>
+  <div class="lbl">Boost Cell</div>
+  <div class="bar"><i id="boostFill"></i></div>
+  <div id="statusLine">SYSTEMS NOMINAL</div>
+</div>
+
+<div class="hud" id="hud-tr">
+  <div class="lbl">Storm Wave</div>
+  <div><b id="waveNum">1</b> <span id="waveLeft" style="color:var(--hud-dim)"></span></div>
+  <div class="lbl" style="margin-top:6px">Score</div>
+  <div><b id="scoreNum">0</b></div>
+</div>
+
+<div class="hud" id="hud-bl">
+  <div><span class="lbl">FPS</span> <b id="fpsNum">--</b> &nbsp;
+       <span class="lbl">Live&nbsp;Tris</span> <b id="triNum">--</b></div>
+  <div><span class="lbl">Preset</span> <b id="presetNum">ULTRA</b></div>
+</div>
+
+<div class="hud" id="hud-br">
+  <canvas id="radar" width="150" height="150"></canvas>
+  <button id="presetBtn">Preset: Ultra 1M+</button>
+  <button id="restartBtn">Restart</button>
+  <div id="hint">W/S throttle | A/D yaw | Q/E strafe | SHIFT boost | MOUSE aim | LMB/SPACE fire</div>
+</div>
+
+<div id="overlay">
+  <h1>IRON SQUALL</h1>
+  <h2>Storm-Arena Hover-Tank Combat</h2>
+  <div class="ctl">
+    <b>W/S</b> throttle &nbsp; <b>A/D</b> yaw &nbsp; <b>Q/E</b> strafe thrusters<br>
+    <b>SHIFT</b> boost &nbsp; <b>MOUSE</b> aim turret &nbsp; <b>LMB / SPACE</b> fire<br>
+    Survive escalating waves of armored storm drones.
+  </div>
+  <button id="playBtn">Engage</button>
+</div>
+
+<div id="errbox"></div>
+
+<script>
+"use strict";
+/* =========================================================================
+   IRON SQUALL --single-file WebGL2 storm-arena hover-tank game.
+   No external libraries, no CDN, no external assets. Everything procedural.
+   ========================================================================= */
+
+const errbox = document.getElementById("errbox");
+function fatal(msg){
+  errbox.style.display = "block";
+  errbox.textContent += msg + "\n";
+  console.error("[IRON SQUALL]", msg);
+}
+window.addEventListener("error", e => fatal("RuntimeError: " + e.message + " @line " + e.lineno));
+
+/* ---------------- tiny math ---------------- */
+const TAU = Math.PI * 2;
+const clamp = (v,a,b) => v < a ? a : (v > b ? b : v);
+const lerp = (a,b,t) => a + (b-a)*t;
+const smoothstep = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+function m4_identity(){ return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+
+function m4_mul(out, a, b){ // out = a*b (column-major)
+  const a00=a[0],a01=a[1],a02=a[2],a03=a[3], a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+        a20=a[8],a21=a[9],a22=a[10],a23=a[11], a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+  for(let c=0;c<4;c++){
+    const b0=b[c*4],b1=b[c*4+1],b2=b[c*4+2],b3=b[c*4+3];
+    out[c*4  ]=b0*a00+b1*a10+b2*a20+b3*a30;
+    out[c*4+1]=b0*a01+b1*a11+b2*a21+b3*a31;
+    out[c*4+2]=b0*a02+b1*a12+b2*a22+b3*a32;
+    out[c*4+3]=b0*a03+b1*a13+b2*a23+b3*a33;
+  }
+  return out;
+}
+
+function m4_perspective(out, fovY, aspect, near, far){
+  const f = 1/Math.tan(fovY*0.5), nf = 1/(near-far);
+  out[0]=f/aspect; out[1]=0; out[2]=0; out[3]=0;
+  out[4]=0; out[5]=f; out[6]=0; out[7]=0;
+  out[8]=0; out[9]=0; out[10]=(far+near)*nf; out[11]=-1;
+  out[12]=0; out[13]=0; out[14]=2*far*near*nf; out[15]=0;
+  return out;
+}
+
+function m4_ortho(out, l, r, b, t, n, f){
+  const lr=1/(l-r), tb=1/(b-t), nf=1/(n-f);
+  out[0]=-2*lr; out[1]=0; out[2]=0; out[3]=0;
+  out[4]=0; out[5]=-2*tb; out[6]=0; out[7]=0;
+  out[8]=0; out[9]=0; out[10]=2*nf; out[11]=0;
+  out[12]=(l+r)*lr; out[13]=(t+b)*tb; out[14]=(f+n)*nf; out[15]=1;
+  return out;
+}
+
+function m4_lookAt(out, eye, center, up){
+  let zx=eye[0]-center[0], zy=eye[1]-center[1], zz=eye[2]-center[2];
+  let len = 1/(Math.hypot(zx,zy,zz)||1); zx*=len; zy*=len; zz*=len;
+  let xx=up[1]*zz-up[2]*zy, xy=up[2]*zx-up[0]*zz, xz=up[0]*zy-up[1]*zx;
+  len = Math.hypot(xx,xy,xz);
+  if(len<1e-8){ xx=1;xy=0;xz=0; len=1; }
+  len=1/len; xx*=len; xy*=len; xz*=len;
+  const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx;
+  out[0]=xx; out[1]=yx; out[2]=zx; out[3]=0;
+  out[4]=xy; out[5]=yy; out[6]=zy; out[7]=0;
+  out[8]=xz; out[9]=yz; out[10]=zz; out[11]=0;
+  out[12]=-(xx*eye[0]+xy*eye[1]+xz*eye[2]);
+  out[13]=-(yx*eye[0]+yy*eye[1]+yz*eye[2]);
+  out[14]=-(zx*eye[0]+zy*eye[1]+zz*eye[2]);
+  out[15]=1;
+  return out;
+}
+
+// TRS from euler YXZ (yaw,pitch,roll) + position + scale
+function m4TRS(out, px,py,pz, yaw,pitch,roll, sx,sy,sz){
+  const cy=Math.cos(yaw), sy_=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch),
+        cr=Math.cos(roll), sr=Math.sin(roll);
+  const m00=cy*cr+sy_*sp*sr, m01=cp*sr,           m02=-sy_*cr+cy*sp*sr;
+  const m10=-cy*sr+sy_*sp*cr, m11=cp*cr,          m12=sy_*sr+cy*sp*cr;
+  const m20=sy_*cp,           m21=-sp,            m22=cy*cp;
+  out[0]=m00*sx; out[1]=m01*sx; out[2]=m02*sx; out[3]=0;
+  out[4]=m10*sy; out[5]=m11*sy; out[6]=m12*sy; out[7]=0;
+  out[8]=m20*sz; out[9]=m21*sz; out[10]=m22*sz; out[11]=0;
+  out[12]=px; out[13]=py; out[14]=pz; out[15]=1;
+  return out;
+}
+
+function m4_invert(out, m){
+  const a00=m[0],a01=m[1],a02=m[2],a03=m[3], a10=m[4],a11=m[5],a12=m[6],a13=m[7],
+        a20=m[8],a21=m[9],a22=m[10],a23=m[11], a30=m[12],a31=m[13],a32=m[14],a33=m[15];
+  const b00=a00*a11-a01*a10, b01=a00*a12-a02*a10, b02=a00*a13-a03*a10,
+        b03=a01*a12-a02*a11, b04=a01*a13-a03*a11, b05=a02*a13-a03*a12,
+        b06=a20*a31-a21*a30, b07=a20*a32-a22*a30, b08=a20*a33-a23*a30,
+        b09=a21*a32-a22*a31, b10=a21*a33-a23*a31, b11=a22*a33-a23*a32;
+  let det = b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06;
+  if (Math.abs(det) < 1e-12) return null;
+  det = 1/det;
+  out[0]=(a11*b11-a12*b10+a13*b09)*det;
+  out[1]=(a02*b10-a01*b11-a03*b09)*det;
+  out[2]=(a31*b05-a32*b04+a33*b03)*det;
+  out[3]=(a22*b04-a21*b05-a23*b03)*det;
+  out[4]=(a12*b08-a10*b11-a13*b07)*det;
+  out[5]=(a00*b11-a02*b08+a03*b07)*det;
+  out[6]=(a32*b02-a30*b05-a33*b01)*det;
+  out[7]=(a20*b05-a22*b02+a23*b01)*det;
+  out[8]=(a10*b10-a11*b08+a13*b06)*det;
+  out[9]=(a01*b08-a00*b10-a03*b06)*det;
+  out[10]=(a30*b04-a31*b02+a33*b00)*det;
+  out[11]=(a21*b02-a20*b04-a23*b00)*det;
+  out[12]=(a11*b07-a10*b09-a12*b06)*det;
+  out[13]=(a00*b09-a01*b07+a02*b06)*det;
+  out[14]=(a31*b01-a30*b03-a32*b00)*det;
+  out[15]=(a20*b03-a21*b01+a22*b00)*det;
+  return out;
+}
+
+function mulberry32(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------------- periodic value noise / fBm (tileable) ---------------- */
+function hash2i(x, y, seed){
+  let n = (x*374761393 + y*668265263 + seed*1442695041) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  n ^= (n >>> 16);
+  return (n >>> 0) / 4294967296;
+}
+const wrapI = (a,b) => ((a % b) + b) % b;
+function vnoise(x, y, period, seed){
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const x0 = wrapI(xi,period), x1 = wrapI(xi+1,period);
+  const y0 = wrapI(yi,period), y1 = wrapI(yi+1,period);
+  const u = xf*xf*(3-2*xf), v = yf*yf*(3-2*yf);
+  const a = hash2i(x0,y0,seed),   b = hash2i(x1,y0,seed);
+  const c = hash2i(x0,y1,seed),   d = hash2i(x1,y1,seed);
+  return a + (b-a)*u + (c-a)*v + (a-b-c+d)*u*v;
+}
+function fbm(x, y, basePeriod, octaves, seed, gain, lacunarity){
+  gain = gain === undefined ? 0.5 : gain;
+  lacunarity = lacunarity || 2;
+  let amp=1, freq=1, sum=0, norm=0;
+  for(let o=0;o<octaves;o++){
+    sum  += amp * vnoise(x*freq, y*freq, basePeriod*freq, seed + o*131);
+    norm += amp; amp *= gain; freq *= lacunarity;
+  }
+  return sum / norm;
+}
+function ridged(x, y, basePeriod, octaves, seed){
+  let amp=1, freq=1, sum=0, norm=0;
+  for(let o=0;o<octaves;o++){
+    let n = vnoise(x*freq, y*freq, basePeriod*freq, seed + o*197);
+    n = 1 - Math.abs(n*2-1);
+    sum += amp*n*n; norm += amp; amp *= 0.5; freq *= 2;
+  }
+  return sum/norm;
+}
+
+/* ---------------- WebGL2 bootstrap ---------------- */
+const canvas = document.getElementById("gl");
+const gl = canvas.getContext("webgl2", {
+  antialias:false, alpha:false, depth:false, stencil:false,
+  powerPreference:"high-performance", preserveDrawingBuffer:false
+});
+if(!gl){
+  fatal("WebGL2 is not available in this browser. IRON SQUALL requires WebGL2.");
+  throw new Error("no webgl2");
+}
+const extAniso = gl.getExtension("EXT_texture_filter_anisotropic");
+const maxAniso = extAniso ? Math.min(16, gl.getParameter(extAniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
+const extColorFloat = gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float");
+let HDR_OK = !!extColorFloat;
+
+gl.enable(gl.DEPTH_TEST);
+gl.enable(gl.CULL_FACE);
+gl.cullFace(gl.BACK);
+gl.frontFace(gl.CCW);
+gl.clearColor(0.02,0.03,0.045,1);
+gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+gl.disable(gl.BLEND);
+
+/* ---------------- shader compile/link with error overlay ---------------- */
+function compileShader(type, src, label){
+  const sh = gl.createShader(type);
+  gl.shaderSource(sh, src);
+  gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh, gl.COMPILE_STATUS)){
+    const log = gl.getShaderInfoLog(sh) || "unknown";
+    fatal("Shader compile failed [" + label + "]:\n" + log);
+    gl.deleteShader(sh);
+    throw new Error("shader compile: " + label);
+  }
+  return sh;
+}
+function linkProgram(vsSrc, fsSrc, label){
+  const vs = compileShader(gl.VERTEX_SHADER, vsSrc, label+".vs");
+  const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc, label+".fs");
+  const p = gl.createProgram();
+  gl.attachShader(p, vs); gl.attachShader(p, fs);
+  gl.linkProgram(p);
+  gl.deleteShader(vs); gl.deleteShader(fs);
+  if(!gl.getProgramParameter(p, gl.LINK_STATUS)){
+    fatal("Program link failed [" + label + "]:\n" + (gl.getProgramInfoLog(p)||"unknown"));
+    gl.deleteProgram(p);
+    throw new Error("link: " + label);
+  }
+  const uni = Object.create(null);
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for(let i=0;i<n;i++){
+    const info = gl.getActiveUniform(p, i);
+    const name = info.name.replace(/\[0\]$/, "");
+    uni[name] = gl.getUniformLocation(p, info.name);
+  }
+  return { prog:p, u:uni, label };
+}
+
+/* =========================================================================
+   SECTION 2 --PROCEDURAL PBR TEXTURES (512x512, seamless, Sobel normals)
+   ========================================================================= */
+const TEX_SIZE = 512;
+
+function makeDataTexture(internalFmt, data, size, srgb){
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, size, size, 0,
+    gl.RGBA, gl.UNSIGNED_BYTE, data);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  if(extAniso) gl.texParameterf(gl.TEXTURE_2D, extAniso.TEXTURE_MAX_ANISOTROPY_EXT, maxAniso);
+  return tex;
+}
+
+// Generic generator: fn(u,v) -> {h, col:[r,g,b] 0..1, rough, metal}
+// Sobel height->tangent normal; writes albedo/normal/ORM packed textures.
+function genPBRSet(name, fn, opts){
+  opts = opts || {};
+  const S = TEX_SIZE;
+  const hgt = new Float32Array(S*S);
+  const alb = new Uint8Array(S*S*4);
+  const nrm = new Uint8Array(S*S*4);
+  const orm = new Uint8Array(S*S*4); // R=occl(1) G=rough B=metal
+  const inv = 1/S;
+  for(let y=0;y<S;y++){
+    for(let x=0;x<S;x++){
+      const i = y*S+x;
+      const s = fn(x*inv, y*inv, i);
+      hgt[i] = s.h;
+      alb[i*4]=(s.col[0]*255)|0; alb[i*4+1]=(s.col[1]*255)|0;
+      alb[i*4+2]=(s.col[2]*255)|0; alb[i*4+3]=255;
+      orm[i*4]=255;
+      orm[i*4+1]=clamp(s.rough,0,1)*255|0;
+      orm[i*4+2]=clamp(s.metal||0,0,1)*255|0;
+    }
+  }
+  // Sobel -> normal map (tileable wrap)
+  const strength = opts.normalStrength || 2.0;
+  const H = (x,y) => hgt[wrapI(y,S)*S + wrapI(x,S)];
+  for(let y=0;y<S;y++){
+    for(let x=0;x<S;x++){
+      const tl=H(x-1,y-1), t=H(x,y-1), tr=H(x+1,y-1);
+      const l=H(x-1,y),                    r=H(x+1,y);
+      const bl=H(x-1,y+1), b=H(x,y+1), br=H(x+1,y+1);
+      const dx = (tr + 2*r + br) - (tl + 2*l + bl);
+      const dy = (bl + 2*b + br) - (tl + 2*t + tr);
+      let nx = -dx*strength, ny = dy*strength, nz = 1;
+      const il = 1/Math.hypot(nx,ny,nz);
+      nx*=il; ny*=il; nz*=il;
+      const i = (y*S+x)*4;
+      nrm[i]  =(nx*0.5+0.5)*255|0;
+      nrm[i+1]=(ny*0.5+0.5)*255|0;
+      nrm[i+2]=(nz*0.5+0.5)*255|0;
+      nrm[i+3]=255;
+    }
+  }
+  return {
+    name,
+    // Albedo values are authored as LINEAR reflectance, so upload as plain
+    // RGBA8 -- an SRGB8_ALPHA8 upload would hardware-decode them to linear
+    // and crush midtones ~6x darker (the old "everything is too dark" bug).
+    albedo: makeDataTexture(gl.RGBA8, alb, S),
+    normal: makeDataTexture(gl.RGBA8, nrm, S, false),
+    orm:    makeDataTexture(gl.RGBA8, orm, S, false)
+  };
+}
+
+/* ---- 1. wet basalt stone ---- */
+function basaltFn(u, v){
+  const base = fbm(u*6, v*6, 6, 5, 11);
+  const grain = fbm(u*24, v*24, 24, 3, 71);
+  const crack = ridged(u*5, v*5, 5, 4, 29);          // crack network
+  const crackMask = smoothstep(0.06, 0.0, crack - 0.42); // dark fissures
+  const wet = smoothstep(0.55, 0.75, fbm(u*3+9, v*3+4, 3, 3, 97)); // wet patches
+  let h = base*0.6 + grain*0.25 - crackMask*0.35;
+  let g = 0.16 + base*0.13 + grain*0.05;
+  let r = g*0.96, b = g*1.08;
+  // fissures darken, wet patches darken + tint
+  const dark = 1 - crackMask*0.65;
+  r*=dark; g*=dark; b*=dark;
+  r = lerp(r, r*0.45, wet); g = lerp(g, g*0.5, wet); b = lerp(b, b*0.62, wet);
+  // teal mineral veining -- storm-lit color interest in the stone
+  const vein = smoothstep(0.60, 0.80, ridged(u*3+7, v*3+2, 3, 4, 131));
+  r = lerp(r, 0.09, vein*0.5); g = lerp(g, 0.34, vein*0.5); b = lerp(b, 0.38, vein*0.5);
+  // faint mineral speckle
+  const sp = hash2i((u*512)|0,(v*512)|0,5);
+  if(sp > 0.994){ r+=0.12; g+=0.13; b+=0.14; }
+  return { h, col:[r,g,b], rough: lerp(0.92, 0.45, wet*0.9), metal: 0 };
+}
+
+/* ---- 2. brushed gunmetal armor with panel seams + rivets ---- */
+function gunmetalFn(u, v){
+  // brushed streaks: stretched noise along U
+  const brush = fbm(u*3, v*160, 3, 2, 53);
+  const fine  = vnoise(u*64, v*512, 64, 17)*0.15;
+  // panel seams every 0.25 in u or v
+  const su = Math.min( Math.abs(wrapI(u*4,1)-0.5), Math.abs(wrapI(v*4,1)-0.5) );
+  const seam = smoothstep(0.02, 0.0, su);            // 1 on seam line
+  const seamLip = smoothstep(0.05, 0.02, su) * (1-seam); // raised lip near seam
+  // rivets along seams
+  let rivet = 0;
+  const ru = wrapI(u*8,1), rv = wrapI(v*8,1);
+  const du = Math.min(Math.abs(ru-0.5), Math.abs(wrapI(ru,1)-0.0)-0);
+  // place rivets where either coordinate is near a seam multiple
+  const nearSeamU = smoothstep(0.03, 0.0, Math.abs(wrapI(u*4,1)-0.5)-0.47);
+  const nearSeamV = smoothstep(0.03, 0.0, Math.abs(wrapI(v*4,1)-0.5)-0.47);
+  const rivU = smoothstep(0.06,0.0,Math.hypot(wrapI(ru*2,1)-0.5, (wrapI(v*16,1)-0.5)*0.5));
+  const rivV = smoothstep(0.06,0.0,Math.hypot(wrapI(rv*2,1)-0.5, (wrapI(u*16,1)-0.5)*0.5));
+  rivet = Math.max(rivU*nearSeamU, rivV*nearSeamV);
+  // scuffs
+  const scuff = smoothstep(0.72, 0.9, fbm(u*7+31, v*7+13, 7, 4, 83));
+  let h = brush*0.25 + fine - seam*0.9 + seamLip*0.35 + rivet*0.8;
+  let base = 0.34 + brush*0.10 + fine*0.4;
+  base = lerp(base, base*0.55, seam*0.85);
+  base = lerp(base, base*1.25, scuff*0.5);
+  base = lerp(base, 0.5, rivet*0.35);
+  return { h, col:[base*0.98, base*1.0, base*1.06],
+           rough: clamp(0.30 + brush*0.28 + seam*0.3 - rivet*0.1, 0.08, 0.9),
+           metal: 0.92 };
+}
+
+/* ---- 3. scorched cracked arena floor with rain puddles ---- */
+function floorFn(u, v){
+  const scorch = fbm(u*4, v*4, 4, 5, 101);
+  const crack  = ridged(u*7, v*7, 7, 5, 43);
+  const crackMask = smoothstep(0.05, 0.0, crack - 0.5);
+  // puddle mask: low-frequency blobs, sharp edges
+  const pm = fbm(u*2+50, v*2+20, 2, 3, 157);
+  const puddle = smoothstep(0.58, 0.66, pm);
+  const edge = smoothstep(0.55, 0.60, pm) * (1-puddle);
+  let h = scorch*0.4 - crackMask*0.7 - puddle*0.55 + edge*0.15;
+  let r = 0.20 + scorch*0.10, g = 0.17 + scorch*0.085, b = 0.155 + scorch*0.075;
+  const dk = 1 - crackMask*0.7;
+  r*=dk; g*=dk; b*=dk;
+  // rust-amber mineral dust settling in the cracks
+  const rust = smoothstep(0.55, 0.78, fbm(u*5+13, v*5+29, 5, 3, 179));
+  const rustAmt = rust*crackMask*0.8;
+  r = lerp(r, 0.42, rustAmt); g = lerp(g, 0.18, rustAmt); b = lerp(b, 0.07, rustAmt);
+  // cool teal ash sheen between puddles
+  const ashTeal = smoothstep(0.60, 0.82, fbm(u*3+41, v*3+17, 3, 3, 181)) * (1-puddle);
+  r = lerp(r, 0.10, ashTeal*0.35); g = lerp(g, 0.32, ashTeal*0.35); b = lerp(b, 0.35, ashTeal*0.35);
+  // scorch streaks (darker blotches)
+  const blot = smoothstep(0.6, 0.8, fbm(u*9+5, v*9+77, 9, 3, 167));
+  r = lerp(r, r*0.4, blot*0.6); g = lerp(g, g*0.38, blot*0.6); b = lerp(b, b*0.42, blot*0.6);
+  // puddle: very dark, mirror-smooth
+  r = lerp(r, 0.03, puddle); g = lerp(g, 0.035, puddle); b = lerp(b, 0.05, puddle);
+  // ash flecks
+  const ash = hash2i((u*512)|0,(v*512)|0,9);
+  if(ash > 0.985 && puddle < 0.5){ r+=0.1; g+=0.1; b+=0.09; }
+  return { h, col:[r,g,b], rough: lerp(0.88, 0.04, puddle), metal: 0 };
+}
+
+/* ---- 4. arena facade: panelled concrete + lit window grid ----
+   The ORM alpha channel carries the window mask; the PBR shader reads it
+   (uFacade>0) to add flickering warm/cool emissive windows, so buildings
+   read as inhabited towers even in the storm gloom. */
+function fract(x){ return x - Math.floor(x); }
+function facadeFn(u, v){
+  // panel grid: floor slabs + bay columns
+  const cxu = u*4, cvv = v*5;
+  const cu = fract(cxu), cv = fract(cvv);
+  const floorLine = smoothstep(0.0,0.06,cv)*smoothstep(1.0,0.94,cv);
+  const bayLine   = smoothstep(0.0,0.05,cu)*smoothstep(1.0,0.95,cu);
+  const panel = floorLine*bayLine;
+  // window rectangle inside each bay
+  const winU = smoothstep(0.18,0.26,cu)*smoothstep(0.82,0.74,cu);
+  const winV = smoothstep(0.22,0.32,cv)*smoothstep(0.86,0.72,cv);
+  const win = winU*winV;
+  const wx = Math.floor(cxu), wy = Math.floor(cvv);
+  const rnd = hash2i(wx, wy, 31);
+  const lit = win * (rnd > 0.42 ? 1 : 0);
+  // concrete grain + weathering
+  const grime = fbm(u*9+3, v*9+7, 9, 4, 173);
+  let base = 0.30 + grime*0.10;
+  base *= lerp(0.72, 1.0, panel);
+  // accent stripe on some floors (vibrant city feel)
+  const stripe = (hash2i(wx, 7, 91) > 0.8) ? winV*0.5 : 0.0;
+  let r = base*0.92, g = base*0.95, b = base*1.05;
+  r = lerp(r, 0.95, stripe*0.35); g = lerp(g, 0.45, stripe*0.30); b = lerp(b, 0.25, stripe*0.30);
+  // window glass: dark reflective when unlit
+  r = lerp(r, 0.05, win*0.8); g = lerp(g, 0.07, win*0.8); b = lerp(b, 0.11, win*0.85);
+  // lit windows glow in albedo too (bloom picks them up)
+  const warm = hash2i(wx+3, wy, 57);
+  const wr = lerp(1.0, 0.45, warm), wg = lerp(0.78, 0.85, warm), wb = lerp(0.42, 1.0, warm);
+  r += lit*wr*0.9; g += lit*wg*0.9; b += lit*wb*0.9;
+  const h = panel*0.3 - win*0.55 + grime*0.15;
+  return { h, col:[r,g,b], rough: lerp(0.85, 0.18, win*0.9), metal: win*0.5, win, lit };
+}
+function genFacadeSet(){
+  const S = TEX_SIZE;
+  const hgt = new Float32Array(S*S);
+  const alb = new Uint8Array(S*S*4);
+  const nrm = new Uint8Array(S*S*4);
+  const orm = new Uint8Array(S*S*4); // R=occ G=rough B=metal A=window mask
+  const inv = 1/S;
+  for(let y=0;y<S;y++){
+    for(let x=0;x<S;x++){
+      const i = y*S+x;
+      const s = facadeFn(x*inv, y*inv, i);
+      hgt[i] = s.h;
+      alb[i*4]=(clamp(s.col[0],0,1)*255)|0; alb[i*4+1]=(clamp(s.col[1],0,1)*255)|0;
+      alb[i*4+2]=(clamp(s.col[2],0,1)*255)|0; alb[i*4+3]=255;
+      orm[i*4]=255;
+      orm[i*4+1]=clamp(s.rough,0,1)*255|0;
+      orm[i*4+2]=clamp(s.metal||0,0,1)*255|0;
+      orm[i*4+3]=clamp(s.lit,0,1)*255|0; // A channel = lit-window emissive mask
+    }
+  }
+  const strength = 1.2;
+  const H = (x,y) => hgt[wrapI(y,S)*S + wrapI(x,S)];
+  for(let y=0;y<S;y++){
+    for(let x=0;x<S;x++){
+      const tl=H(x-1,y-1), t=H(x,y-1), tr=H(x+1,y-1);
+      const l=H(x-1,y),                    r=H(x+1,y);
+      const bl=H(x-1,y+1), b=H(x,y+1), br=H(x+1,y+1);
+      const dx = (tr + 2*r + br) - (tl + 2*l + bl);
+      const dy = (bl + 2*b + br) - (tl + 2*t + tr);
+      let nx = -dx*strength, ny = dy*strength, nz = 1;
+      const il = 1/Math.hypot(nx,ny,nz);
+      nx*=il; ny*=il; nz*=il;
+      const i = (y*S+x)*4;
+      nrm[i]  =(nx*0.5+0.5)*255|0;
+      nrm[i+1]=(ny*0.5+0.5)*255|0;
+      nrm[i+2]=(nz*0.5+0.5)*255|0;
+      nrm[i+3]=255;
+    }
+  }
+  return {
+    name:"facade",
+    // linear albedo (see genPBRSet note) -- no sRGB decode
+    albedo: makeDataTexture(gl.RGBA8, alb, S),
+    normal: makeDataTexture(gl.RGBA8, nrm, S, false),
+    orm:    makeDataTexture(gl.RGBA8, orm, S, false)
+  };
+}
+
+let TEX_BASALT, TEX_GUNMETAL, TEX_FLOOR, TEX_FACADE;
+function buildTextures(){
+  TEX_BASALT   = genPBRSet("basalt",   basaltFn,   { normalStrength: 1.35 });
+  TEX_GUNMETAL = genPBRSet("gunmetal", gunmetalFn, { normalStrength: 1.1 });
+  TEX_FLOOR    = genPBRSet("floor",    floorFn,    { normalStrength: 1.5 });
+  TEX_FACADE   = genFacadeSet();
+}
+/* =========================================================================
+   SECTION 3 --PROCEDURAL INDEXED MESHES + CREASE-ANGLE NORMAL SPLITTING
+   Interleaved [px,py,pz, nx,ny,nz, u,v], Uint32 indices.
+   Winding: CCW outward; auto-corrected per-face in MeshBuilder.face().
+   ========================================================================= */
+
+class MeshBuilder {
+  constructor(){ this.pos=[]; this.nrm=[]; this.uv=[]; this.idx=[]; }
+  face(pts, nx,ny,nz, uvScale, uvOffset){
+    const s = uvScale||0.35, ou = uvOffset||[0,0];
+    // geometric normal from first 3 pts
+    const p0=pts[0], p1=pts[1], p2=pts[2];
+    const e1=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]];
+    const e2=[p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2]];
+    let gx=e1[1]*e2[2]-e1[2]*e2[1], gy=e1[2]*e2[0]-e1[0]*e2[2], gz=e1[0]*e2[1]-e1[1]*e2[0];
+    if(nx===0&&ny===0&&nz===0){
+      // orient outward from origin via face centroid (convex shapes)
+      let cx2=0,cy2=0,cz2=0;
+      for(const p of pts){ cx2+=p[0]; cy2+=p[1]; cz2+=p[2]; }
+      nx=cx2; ny=cy2; nz=cz2;
+    }
+    if(gx*nx+gy*ny+gz*nz < 0) pts = pts.slice().reverse();
+    // recompute normal after possible flip
+    const q0=pts[0], q1=pts[1], q2=pts[2];
+    const f1=[q1[0]-q0[0],q1[1]-q0[1],q1[2]-q0[2]];
+    const f2=[q2[0]-q0[0],q2[1]-q0[1],q2[2]-q0[2]];
+    let fx=f1[1]*f2[2]-f1[2]*f2[1], fy=f1[2]*f2[0]-f1[0]*f2[2], fz=f1[0]*f2[1]-f1[1]*f2[0];
+    const il=1/(Math.hypot(fx,fy,fz)||1); fx*=il; fy*=il; fz*=il;
+    const base=this.pos.length/3;
+    for(let k=0;k<pts.length;k++){
+      const p=pts[k];
+      this.pos.push(p[0],p[1],p[2]);
+      this.nrm.push(fx,fy,fz);
+      // planar UV from world axes (stable tiling per face)
+      let u2,v2;
+      if(Math.abs(fy)>0.7){ u2=p[0]; v2=p[2]; }
+      else if(Math.abs(fx)>0.7){ u2=p[2]; v2=p[1]; }
+      else { u2=p[0]; v2=p[1]; }
+      this.uv.push(u2*s+ou[0], v2*s+ou[1]);
+    }
+    if(pts.length===3) this.idx.push(base,base+1,base+2);
+    else for(let k=1;k<pts.length-1;k++) this.idx.push(base,base+k,base+k+1);
+  }
+  build(){
+    return { _pos:this.pos, _nrm:this.nrm, _uv:this.uv,
+      indices:new Uint32Array(this.idx),
+      indexCount:this.idx.length, vertexCount:this.pos.length/3 };
+  }
+}
+
+// crease-angle vertex splitting: duplicate vertices at crease edges so that
+// faces meeting at >creaseAngle stay hard; smooth groups get averaged normals.
+function creaseSplit(geom, creaseAngle){
+  const pos=geom._pos, idx=geom.indices;
+  const nf = idx.length/3;
+  const fn = new Float32Array(nf*3);
+  for(let f=0; f<nf; f++){
+    const a=idx[f*3]*3, b=idx[f*3+1]*3, c=idx[f*3+2]*3;
+    const ax=pos[a],ay=pos[a+1],az=pos[a+2];
+    const e1x=pos[b]-ax, e1y=pos[b+1]-ay, e1z=pos[b+2]-az;
+    const e2x=pos[c]-ax, e2y=pos[c+1]-ay, e2z=pos[c+2]-az;
+    let nx=e1y*e2z-e1z*e2y, ny=e1z*e2x-e1x*e2z, nz=e1x*e2y-e1y*e2x;
+    const il=1/(Math.hypot(nx,ny,nz)||1);
+    fn[f*3]=nx*il; fn[f*3+1]=ny*il; fn[f*3+2]=nz*il;
+  }
+  const nv = pos.length/3;
+  const vfaces = new Array(nv);
+  for(let i=0;i<nv;i++) vfaces[i]=[];
+  for(let f=0; f<nf; f++){
+    vfaces[idx[f*3]].push(f);
+    vfaces[idx[f*3+1]].push(f);
+    vfaces[idx[f*3+2]].push(f);
+  }
+  const cosCrease = Math.cos(creaseAngle);
+  const outPos=[], outNrm=[], outUv=[], outIdx=[];
+  const vmap = new Array(nv);
+  for(let i=0;i<nv;i++){
+    const groups=[];
+    for(const f of vfaces[i]){
+      let g=null;
+      for(const cand of groups){
+        const d=fn[cand.face*3]*fn[f*3]+fn[cand.face*3+1]*fn[f*3+1]+fn[cand.face*3+2]*fn[f*3+2];
+        if(d>=cosCrease){ g=cand; break; }
+      }
+      if(!g){ g={face:f,faces:[],nx:0,ny:0,nz:0}; groups.push(g); }
+      g.faces.push(f);
+      g.nx+=fn[f*3]; g.ny+=fn[f*3+1]; g.nz+=fn[f*3+2];
+    }
+    vmap[i]=[];
+    for(const g of groups){
+      const il=1/(Math.hypot(g.nx,g.ny,g.nz)||1);
+      const vi=outPos.length/3;
+      outPos.push(pos[i*3],pos[i*3+1],pos[i*3+2]);
+      outNrm.push(g.nx*il,g.ny*il,g.nz*il);
+      outUv.push(geom._uv[i*2],geom._uv[i*2+1]);
+      vmap[i].push({vi,faces:g.faces});
+    }
+  }
+  for(let f=0; f<nf; f++){
+    for(let k=0;k<3;k++){
+      const v=idx[f*3+k];
+      const cand=vmap[v];
+      let pick=cand[0];
+      for(const c of cand){ if(c.faces.indexOf(f)>=0){ pick=c; break; } }
+      outIdx.push(pick.vi);
+    }
+  }
+  return { _pos:outPos, _nrm:outNrm, _uv:outUv,
+    indices:new Uint32Array(outIdx),
+    indexCount:outIdx.length, vertexCount:outPos.length/3 };
+}
+
+function interleave(geom){
+  const n=geom.vertexCount;
+  const data=new Float32Array(n*8);
+  for(let i=0;i<n;i++){
+    data[i*8  ]=geom._pos[i*3]; data[i*8+1]=geom._pos[i*3+1]; data[i*8+2]=geom._pos[i*3+2];
+    data[i*8+3]=geom._nrm[i*3]; data[i*8+4]=geom._nrm[i*3+1]; data[i*8+5]=geom._nrm[i*3+2];
+    data[i*8+6]=geom._uv[i*2];  data[i*8+7]=geom._uv[i*2+1];
+  }
+  return data;
+}
+
+/* ---- chamfered box: truncated cube, 6 inset quads + 12 chamfer quads + 8
+       corner triangles; every face auto-wound outward ---- */
+function chamferBox(mb, cx,cy,cz, hx,hy,hz, b, uvScale){
+  const ix=hx-b, iy=hy-b, iz=hz-b;
+  const S=uvScale||0.35;
+  const X=[cx-hx,cx-ix,cx,cx+ix,cx+hx];
+  const Y=[cy-hy,cy-iy,cy,cy+iy,cy+hy];
+  const Z=[cz-hz,cz-iz,cz,cz+iz,cz+hz];
+  // 6 inset faces
+  mb.face([[X[4],Y[1],Z[1]],[X[4],Y[3],Z[1]],[X[4],Y[3],Z[3]],[X[4],Y[1],Z[3]]], 1,0,0, S);
+  mb.face([[X[0],Y[1],Z[3]],[X[0],Y[3],Z[3]],[X[0],Y[3],Z[1]],[X[0],Y[1],Z[1]]],-1,0,0, S);
+  mb.face([[X[1],Y[4],Z[1]],[X[3],Y[4],Z[1]],[X[3],Y[4],Z[3]],[X[1],Y[4],Z[3]]], 0,1,0, S);
+  mb.face([[X[1],Y[0],Z[3]],[X[3],Y[0],Z[3]],[X[3],Y[0],Z[1]],[X[1],Y[0],Z[1]]], 0,-1,0, S);
+  mb.face([[X[1],Y[1],Z[4]],[X[3],Y[1],Z[4]],[X[3],Y[3],Z[4]],[X[1],Y[3],Z[4]]], 0,0,1, S);
+  mb.face([[X[1],Y[1],Z[0]],[X[3],Y[1],Z[0]],[X[3],Y[3],Z[0]],[X[1],Y[3],Z[0]]], 0,0,-1, S);
+  const i2=1/Math.SQRT2;
+  // 12 edge chamfers: 4 edges per axis (auto-winding corrects orientation)
+  // edges parallel to X, at (y=sy*hy, z=sz*hz)
+  for(const sy of [-1,1]) for(const sz of [-1,1]){
+    mb.face([[cx-ix, cy+sy*hy, cz+sz*iz],[cx+ix, cy+sy*hy, cz+sz*iz],
+             [cx+ix, cy+sy*iy, cz+sz*hz],[cx-ix, cy+sy*iy, cz+sz*hz]], 0, sy*i2, sz*i2, S);
+  }
+  // edges parallel to Y, at (x=sx*hx, z=sz*hz)
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    mb.face([[cx+sx*hx, cy-iy, cz+sz*iz],[cx+sx*hx, cy+iy, cz+sz*iz],
+             [cx+sx*ix, cy+iy, cz+sz*hz],[cx+sx*ix, cy-iy, cz+sz*hz]], sx*i2, 0, sz*i2, S);
+  }
+  // edges parallel to Z, at (x=sx*hx, y=sy*hy)
+  for(const sx of [-1,1]) for(const sy of [-1,1]){
+    mb.face([[cx+sx*hx, cy+sy*iy, cz-iz],[cx+sx*hx, cy+sy*iy, cz+iz],
+             [cx+sx*ix, cy+sy*hy, cz+iz],[cx+sx*ix, cy+sy*hy, cz-iz]], sx*i2, sy*i2, 0, S);
+  }
+  // 8 corner triangles
+  for(const sx of [-1,1]) for(const sy of [-1,1]) for(const sz of [-1,1]){
+    mb.face([[cx+sx*hx, cy+sy*iy, cz+sz*iz],
+             [cx+sx*ix, cy+sy*hy, cz+sz*iz],
+             [cx+sx*ix, cy+sy*iy, cz+sz*hz]], sx,sy,sz, S);
+  }
+}
+/* =========================================================================
+   SECTION 4 --GPU RESOURCES: mesh upload, VAOs, instanced buffers
+   ========================================================================= */
+function uploadMesh(geom){
+  const data = interleave(geom);
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vb = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);
+  const ib = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geom.indices, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { vao, indexCount:geom.indexCount, tris:geom.indexCount/3,
+           _data:data, _indices:geom.indices };
+}
+
+// instanced attribute: mat4 at locations 3..6, per-instance seed at 7,
+// and a packed state vec4 at 8 (seed, damage01, collapse01, flash)
+const IB_STATE_LOC = 8;
+function makeInstancedBuffer(count, dynamic){
+  const data = new Float32Array(count*21);
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
+  const stride = 21*4;
+  for(let i=0;i<4;i++){
+    gl.enableVertexAttribArray(3+i);
+    gl.vertexAttribPointer(3+i,4,gl.FLOAT,false,stride,i*16);
+    gl.vertexAttribDivisor(3+i,1);
+  }
+  gl.enableVertexAttribArray(7);
+  gl.vertexAttribPointer(7,1,gl.FLOAT,false,stride,64);
+  gl.vertexAttribDivisor(7,1);
+  gl.enableVertexAttribArray(IB_STATE_LOC);
+  gl.vertexAttribPointer(IB_STATE_LOC,4,gl.FLOAT,false,stride,68);
+  gl.vertexAttribDivisor(IB_STATE_LOC,1);
+  gl.bindVertexArray(null);
+  return { vao, buf, data, count, used:0, dynamic };
+}
+function uploadInstances(ib, count){
+  ib.used = count;
+  gl.bindBuffer(gl.ARRAY_BUFFER, ib.buf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, ib.data, 0, count*21);
+}
+function setInstance(ib, i, mat, seed, state){
+  const o=i*21;
+  for(let k=0;k<16;k++) ib.data[o+k]=mat[k];
+  ib.data[o+16]=seed||0;
+  // state vec4: x=seed, y=damage01, z=collapse01, w=flash
+  ib.data[o+17]=seed||0;
+  ib.data[o+18]=state?state.dmg:0;
+  ib.data[o+19]=state?state.col:0;
+  ib.data[o+20]=state?state.flash:0;
+}
+
+/* =========================================================================
+   SECTION 5 --SCENE MESHES
+   ========================================================================= */
+let MESH_HULL, MESH_TURRET, MESH_BARREL, MESH_PILLAR, MESH_MONOLITH,
+    MESH_DEBRIS, MESH_DRONE_BODY, MESH_DRONE_RING, MESH_FLOOR, MESH_SHELL,
+    MESH_QUAD, MESH_BUILDING, MESH_ARROW;
+
+function buildSceneMeshes(){
+  const rnd = mulberry32(1337);
+
+  /* --- player hull: chamfered armor box + sloped glacis + rear wedge --- */
+  {
+    const mb = new MeshBuilder();
+    chamferBox(mb, 0, 0.62, 0, 1.55, 0.42, 2.1, 0.14, 0.45);
+    // sloped glacis plate (front upper)
+    mb.face([[-1.41,1.04,1.96],[1.41,1.04,1.96],[1.55,0.62,1.2],[-1.55,0.62,1.2]], 0,0.82,0.57, 0.45);
+    // engine deck (rear)
+    mb.face([[-1.2,1.04,-2.0],[1.2,1.04,-2.0],[1.2,1.3,-0.6],[-1.2,1.3,-0.6]], 0,1,0, 0.45);
+    // side skirts
+    mb.face([[-1.7,0.35,1.9],[-1.7,0.35,-1.9],[-1.7,0.9,-1.9],[-1.7,0.9,1.9]], -1,0,0, 0.45);
+    mb.face([[ 1.7,0.35,1.9],[ 1.7,0.35,-1.9],[ 1.7,0.9,-1.9],[ 1.7,0.9,1.9]], 1,0,0, 0.45);
+    // hover thruster pods at 4 corners (small chamfer boxes)
+    for(const sx of [-1,1]) for(const sz of [-1,1]){
+      chamferBox(mb, sx*1.25, 0.18, sz*1.5, 0.42, 0.2, 0.5, 0.08, 0.6);
+    }
+    const g = creaseSplit(mb.build(), 0.62); // ~35 deg crease threshold
+    MESH_HULL = uploadMesh(g);
+  }
+
+  /* --- turret: octagonal drum + dome ring --- */
+  {
+    const mb = new MeshBuilder();
+    const N=10, R=1.05, H=0.62;
+    for(let i=0;i<N;i++){
+      const a0=i/N*TAU, a1=(i+1)/N*TAU;
+      const x0=Math.cos(a0)*R, z0=Math.sin(a0)*R, x1=Math.cos(a1)*R, z1=Math.sin(a1)*R;
+      mb.face([[x0,0,z0],[x1,0,z1],[x1,H,z1],[x0,H,z0]],
+        Math.cos((a0+a1)/2), 0, Math.sin((a0+a1)/2), 0.5);
+      mb.face([[x0*0.72,H,z0*0.72],[x1*0.72,H,z1*0.72],[x1,H,z1],[x0,H,z0]], 0,1,0, 0.5);
+    }
+    const g = creaseSplit(mb.build(), 0.7);
+    MESH_TURRET = uploadMesh(g);
+  }
+
+  /* --- recoiling barrel: tube + muzzle brake rings --- */
+  {
+    const mb = new MeshBuilder();
+    const N=10, R=0.14, L=2.6;
+    for(let i=0;i<N;i++){
+      const a0=i/N*TAU, a1=(i+1)/N*TAU;
+      const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      mb.face([[c0*R,s0*R,0],[c1*R,s1*R,0],[c1*R,s1*R,L],[c0*R,s0*R,L]],
+        (c0+c1)/2,(s0+s1)/2,0, 0.7);
+    }
+    // muzzle brake: two wider rings
+    for(const z of [L-0.28, L-0.12]){
+      const R2=0.21;
+      for(let i=0;i<N;i++){
+        const a0=i/N*TAU, a1=(i+1)/N*TAU;
+        const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+        mb.face([[c0*R2,s0*R2,z-0.06],[c1*R2,s1*R2,z-0.06],[c1*R2,s1*R2,z+0.06],[c0*R2,s0*R2,z+0.06]],
+          (c0+c1)/2,(s0+s1)/2,0, 0.7);
+      }
+    }
+    const g = creaseSplit(mb.build(), 0.7);
+    MESH_BARREL = uploadMesh(g);
+  }
+
+  /* --- hexagonal basalt pillar: 6 sides (radially subdivided x2), 14 height
+         segments for normal-map/parallax detail, jagged top; crease split
+         keeps side edges hard and caps smooth-ish. ~350 tris/instance --- */
+  {
+    const mb = new MeshBuilder();
+    const SIDES=6, SEG=14, SUB=2, R=1.0, H=1.0;
+    const jr = mulberry32(77);
+    const rad=[]; for(let i=0;i<SIDES;i++) rad.push(0.86+jr()*0.28);
+    const hJit=[]; for(let i=0;i<SIDES;i++) hJit.push(0.75+jr()*0.3);
+    for(let i=0;i<SIDES;i++){
+      const a0=i/SIDES*TAU, a1=(i+1)/SIDES*TAU;
+      const r0=rad[i], r1=rad[(i+1)%SIDES];
+      const x0=Math.cos(a0)*r0, z0=Math.sin(a0)*r0;
+      const x1=Math.cos(a1)*r1, z1=Math.sin(a1)*r1;
+      const nx=(Math.cos(a0)+Math.cos(a1))/2, nz=(Math.sin(a0)+Math.sin(a1))/2;
+      const nl=Math.hypot(nx,nz)||1;
+      // radial subdivision across the face
+      for(let c=0;c<SUB;c++){
+        const t0=c/SUB, t1=(c+1)/SUB;
+        const ax0=lerp(x0,x1,t0), az0=lerp(z0,z1,t0);
+        const ax1=lerp(x0,x1,t1), az1=lerp(z0,z1,t1);
+        // segmented side wall with slight taper
+        for(let s=0;s<SEG;s++){
+          const u0=s/SEG, u1=(s+1)/SEG;
+          const y0=u0*H*lerp(hJit[i],hJit[(i+1)%SIDES],t0);
+          const y1=u1*H*lerp(hJit[i],hJit[(i+1)%SIDES],t1);
+          const k0=1-u0*0.12, k1=1-u1*0.12;
+          mb.face([[ax0*k0,y0,az0*k0],[ax1*k0,y0,az1*k0],
+                   [ax1*k1,y1,az1*k1],[ax0*k1,y1,az0*k1]], nx/nl,0,nz/nl, 0.55);
+        }
+        // top cap wedge toward jagged center
+        const cy=H*0.5*(hJit[i]+hJit[(i+1)%SIDES]);
+        mb.face([[ax0*0.88,H*lerp(hJit[i],hJit[(i+1)%SIDES],t0),az0*0.88],
+                 [ax1*0.88,H*lerp(hJit[i],hJit[(i+1)%SIDES],t1),az1*0.88],[0,cy,0]], 0,1,0, 0.55);
+      }
+    }
+    const g = creaseSplit(mb.build(), 0.62);
+    MESH_PILLAR = uploadMesh(g);
+  }
+
+  /* --- jagged cliff monolith: tall fractured shard (irregular cone +
+         displaced rings, hard creases) --- */
+  {
+    const mb = new MeshBuilder();
+    const N=7, RINGS=5, R=1.0, H=3.2;
+    const jr = mulberry32(4242);
+    const ringData=[];
+    for(let r=0;r<RINGS;r++){
+      const t=r/(RINGS-1);
+      const scale=(1-t*0.72)*(0.8+jr()*0.4);
+      const pts=[];
+      for(let i=0;i<N;i++){
+        const a=i/N*TAU + t*0.55; // twist
+        const rr=R*scale*(0.7+jr()*0.6);
+        pts.push([Math.cos(a)*rr + (jr()-0.5)*0.3, t*H*(0.85+jr()*0.3), Math.sin(a)*rr + (jr()-0.5)*0.3]);
+      }
+      ringData.push(pts);
+    }
+    for(let r=0;r<RINGS-1;r++){
+      const A=ringData[r], B=ringData[r+1];
+      for(let i=0;i<N;i++){
+        const j=(i+1)%N;
+        mb.face([A[i],A[j],B[j],B[i]], 0,0,0, 0.4); // normal auto via winding? no: pass approx
+      }
+    }
+    // spike cap
+    const top=ringData[RINGS-1];
+    const apex=[ (jr()-0.5)*0.4, H*1.12, (jr()-0.5)*0.4 ];
+    for(let i=0;i<N;i++){ const j=(i+1)%N; mb.face([top[i],top[j],apex],0,1,0,0.4); }
+    const g = creaseSplit(mb.build(), 0.55);
+    MESH_MONOLITH = uploadMesh(g);
+  }
+
+  /* --- rock chunk: subdivided icosahedron with per-vertex radial noise ->
+         faceted, irregular boulder (the rubble pool is the tri-budget knob) --- */
+  {
+    const mb = new MeshBuilder();
+    const jr = mulberry32(9001);
+    const t=(1+Math.sqrt(5))/2;
+    let verts=[
+      [-1, t,0],[ 1, t,0],[-1,-t,0],[ 1,-t,0],
+      [ 0,-1,t],[ 0, 1,t],[ 0,-1,-t],[ 0, 1,-t],
+      [ t,0,-1],[ t,0, 1],[-t,0,-1],[-t,0, 1]
+    ].map(v=>{ const l=Math.hypot(v[0],v[1],v[2]); return [v[0]/l,v[1]/l,v[2]/l]; });
+    let faces=[
+      [0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],
+      [1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+      [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],
+      [4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]
+    ];
+    // one midpoint subdivision (80 tris) with cached edges
+    const midCache=new Map();
+    const mid=(a,b)=>{
+      const key=a<b?a*100+b:b*100+a, hit=midCache.get(key);
+      if(hit!==undefined) return hit;
+      const A=verts[a], B=verts[b];
+      let p=[(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2];
+      const l=Math.hypot(p[0],p[1],p[2])||1;
+      verts.push([p[0]/l,p[1]/l,p[2]/l]);
+      midCache.set(key,verts.length-1);
+      return verts.length-1;
+    };
+    const tris=[];
+    for(const f of faces){
+      const ab=mid(f[0],f[1]), bc=mid(f[1],f[2]), ca=mid(f[2],f[0]);
+      tris.push([f[0],ab,ca],[f[1],bc,ab],[f[2],ca,bc],[ab,bc,ca]);
+    }
+    // radial displacement per unique vertex -> rocky irregularity
+    const disp=verts.map(()=>0.68+jr()*0.62);
+    for(const f of tris){
+      const P=i=>{ const v=verts[i], d=disp[i]; return [v[0]*d, v[1]*d, v[2]*d]; };
+      mb.face([P(f[0]),P(f[1]),P(f[2])],0,0,0,0.9);
+    }
+    const g = creaseSplit(mb.build(), 0.34); // keep facets hard: faceted rock look
+    MESH_DEBRIS = uploadMesh(g);
+  }
+
+  /* --- storm drone: faceted core + 4 stub arms + sensor eye --- */
+  {
+    const mb = new MeshBuilder();
+    chamferBox(mb, 0,0,0, 0.72,0.34,0.92, 0.16, 0.7);
+    for(const sx of [-1,1]) for(const sz of [-1,1]){
+      chamferBox(mb, sx*0.85,-0.05,sz*0.55, 0.22,0.14,0.3, 0.06, 0.9);
+    }
+    const g = creaseSplit(mb.build(), 0.6);
+    MESH_DRONE_BODY = uploadMesh(g);
+  }
+  {
+    const mb = new MeshBuilder();
+    const N=12, R=0.62, r=0.09;
+    for(let i=0;i<N;i++){
+      const a0=i/N*TAU, a1=(i+1)/N*TAU;
+      for(let k=0;k<5;k++){
+        const b0=k/5*TAU, b1=(k+1)/5*TAU;
+        const P=(aa,bb)=>{
+          const cr=Math.cos(aa), sr_=Math.sin(aa);
+          const ct=Math.cos(bb), st=Math.sin(bb);
+          return [(R+r*ct)*cr, r*st, (R+r*ct)*sr_];
+        };
+        // analytical torus normal at (a, b)
+        const bMid=(b0+b1)/2, aMid=(a0+a1)/2;
+        mb.face([P(a0,b0),P(a1,b0),P(a1,b1),P(a0,b1)],
+          Math.cos(bMid)*Math.cos(aMid), Math.sin(bMid), Math.cos(bMid)*Math.sin(aMid), 1.2);
+      }
+    }
+    const g = creaseSplit(mb.build(), 1.2); // keep it smooth-ish
+    MESH_DRONE_RING = uploadMesh(g);
+  }
+
+  /* --- arena floor: subdivided plane (for vertex displacement + ripples) --- */
+  {
+    const mb = new MeshBuilder();
+    const S=96, E=190; // 96x96 grid over [-E,E]
+    for(let j=0;j<S;j++) for(let i=0;i<S;i++){
+      const x0=-E+2*E*i/S, x1=-E+2*E*(i+1)/S;
+      const z0=-E+2*E*j/S, z1=-E+2*E*(j+1)/S;
+      mb.face([[x0,groundH(x0,z0),z0],[x1,groundH(x1,z0),z0],
+               [x1,groundH(x1,z1),z1],[x0,groundH(x0,z1),z1]], 0,1,0, 1/26);
+    }
+    MESH_FLOOR = uploadMesh(mb.build());
+  }
+
+  /* --- shell projectile: tiny elongated octahedron --- */
+  {
+    const mb = new MeshBuilder();
+    const v=[[0,0,0.34],[0.07,0,-0.2],[-0.07,0,-0.2],[0,0.07,-0.2],[0,-0.07,-0.2],[0,0,-0.3]];
+    const F=[[0,1,3],[0,3,2],[0,2,4],[0,4,1],[5,3,1],[5,2,3],[5,4,2],[5,1,4]];
+    for(const f of F) mb.face([v[f[0]],v[f[1]],v[f[2]]],0,0,0,1.5);
+    MESH_SHELL = uploadMesh(creaseSplit(mb.build(), 0.5));
+  }
+
+  /* --- unit quad (particles / billboards / fullscreen) --- */
+  {
+    const mb = new MeshBuilder();
+    mb.face([[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0]], 0,0,1, 1);
+    MESH_QUAD = uploadMesh(mb.build());
+  }
+
+  /* --- arena building: chamfered tower, base at y=0, unit height 1.
+         Three setback tiers + roof cap so it reads as a real structure.
+         Facade UVs are world-space in the shader (uFacade=1). --- */
+  {
+    const mb = new MeshBuilder();
+    chamferBox(mb, 0, 0.30, 0, 0.50, 0.30, 0.50, 0.035, 0.5); // tier 1
+    chamferBox(mb, 0, 0.70, 0, 0.38, 0.16, 0.38, 0.030, 0.5); // tier 2 setback
+    chamferBox(mb, 0, 0.925, 0, 0.26, 0.075, 0.26, 0.025, 0.5); // tier 3
+    chamferBox(mb, 0, 1.015, 0, 0.16, 0.028, 0.16, 0.018, 0.5); // roof cap
+    const g = creaseSplit(mb.build(), 0.62);
+    MESH_BUILDING = uploadMesh(g);
+  }
+
+  /* --- orientation arrow marker: flat chevron in the XZ plane pointing +Z,
+         drawn unlit around the tank so front/back/sides are always readable --- */
+  {
+    const mb = new MeshBuilder();
+    // chevron: tip at +Z, notch at -Z, wings spread in X
+    mb.face([[-0.55,0,-0.75],[0,0,0.85],[0.55,0,-0.75],[0,0,-0.15]], 0,1,0, 1);
+    MESH_ARROW = uploadMesh(mb.build());
+  }
+}
+
+/* ---------------- terrain height field (analytic; shared by mesh + physics) */
+function groundH(x, z){
+  // flat arena core with gentle undulation and an outer rim rise
+  const r = Math.hypot(x,z);
+  let h = (fbm(x*0.012+40, z*0.012+9, 1e6, 3, 5) - 0.5) * 1.6;
+  h += Math.sin(x*0.045)*Math.cos(z*0.05)*0.22;
+  // rim: arena bowl rises beyond r>150
+  if(r > 150) h += (r-150)*(r-150)*0.004;
+  // flatten center spawn pad
+  const flat = smoothstep(10, 26, r);
+  return h * flat;
+}
+/* =========================================================================
+   SECTION 6 --SHADERS: PBR (Cook-Torrance GGX), depth, sky
+   ========================================================================= */
+
+const COMMON_VS_HEAD = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNormal;
+layout(location=2) in vec2 aUV;
+layout(location=3) in vec4 aM0;
+layout(location=4) in vec4 aM1;
+layout(location=5) in vec4 aM2;
+layout(location=6) in vec4 aM3;
+layout(location=7) in float aSeed;
+layout(location=8) in vec4 aState; // x:seed y:damage01 z:collapse01 w:flash
+uniform mat4 uProj, uView;
+out vec3 vWorldPos;
+out vec3 vNormalW;
+out vec2 vUV;
+out float vSeed;
+out vec4 vState;
+// world normal from instance matrix without a per-instance normal matrix:
+// mat3(M) = R*S  =>  correct normal = R * (n / s^2) elementwise per column
+vec3 instanceNormal(vec3 n, mat3 M){
+  vec3 s2 = vec3(dot(M[0],M[0]), dot(M[1],M[1]), dot(M[2],M[2]));
+  vec3 q = n / max(s2, vec3(1e-8));
+  return normalize(vec3(dot(M[0],q), dot(M[1],q), dot(M[2],q)));
+}
+void main(){
+  mat4 model = mat4(aM0,aM1,aM2,aM3);
+  vec4 wp = model * vec4(aPos,1.0);
+  vWorldPos = wp.xyz;
+  vNormalW = instanceNormal(aNormal, mat3(model));
+  vUV = aUV;
+  vSeed = aSeed;
+  vState = aState;
+  gl_Position = uProj * uView * wp;
+}`;
+
+const PBR_FS = `#version 300 es
+precision highp float;
+in vec3 vWorldPos;
+in vec3 vNormalW;
+in vec2 vUV;
+in float vSeed;
+in vec4 vState; // x:seed y:damage01 z:collapse01 w:flash
+out vec4 fragColor;
+
+uniform sampler2D uAlbedoMap, uNormalMap, uORMMap;
+uniform vec3 uCamPos;
+uniform vec3 uLightDir;      // normalized, points FROM light TOWARD scene? no: toward light
+uniform vec3 uLightColor;
+uniform vec3 uAmbientSky, uAmbientGround;
+uniform float uFlash;        // lightning flash 0..1
+uniform float uRoughness, uMetallic, uNormalStrength;
+uniform vec3 uTint, uEmissive;
+uniform float uUVScale;
+uniform float uFacade;       // 1 = building facade mode (world-space UVs + lit windows)
+uniform float uFacadeGlow;   // emissive window intensity
+uniform bool uUseReflection; // floor only
+uniform sampler2D uReflMap;
+uniform vec2 uScreenSize;
+uniform sampler2D uRippleMap;
+uniform float uTime;
+uniform sampler2D uShadowMap;
+uniform mat4 uLightViewProj;
+uniform vec2 uShadowTexel;
+uniform float uShadowBias;
+#define MAX_POINTS 12
+uniform vec4 uPointPos[MAX_POINTS];   // xyz + radius
+uniform vec4 uPointCol[MAX_POINTS];   // rgb + intensity
+uniform int uPointCount;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+
+const float PI = 3.14159265359;
+
+float D_GGX(float NoH, float a){
+  float a2 = a*a;
+  float d = NoH*NoH*(a2-1.0)+1.0;
+  return a2 / (PI*d*d + 1e-7);
+}
+float V_SmithGGX(float NoV, float NoL, float a){
+  float a2 = a*a;
+  float gv = NoL * sqrt(NoV*NoV*(1.0-a2)+a2);
+  float gl = NoV * sqrt(NoL*NoL*(1.0-a2)+a2);
+  return 0.5 / (gv + gl + 1e-7);
+}
+vec3 F_Schlick(vec3 f0, float u){
+  return f0 + (1.0-f0)*pow(clamp(1.0-u,0.0,1.0),5.0);
+}
+
+float shadowFactor(vec3 wpos, vec3 N, vec3 L, float NoL){
+  vec4 lp = uLightViewProj * vec4(wpos + N*uShadowBias*(1.0 + (1.0-NoL)*2.0), 1.0);
+  vec3 pc = lp.xyz / lp.w;
+  pc = pc*0.5 + 0.5;
+  if(pc.x < 0.0 || pc.x > 1.0 || pc.y < 0.0 || pc.y > 1.0 || pc.z > 1.0) return 1.0;
+  // slope-scaled bias
+  float bias = uShadowBias * (1.0 + tan(acos(clamp(NoL,0.0,1.0))) * 1.5);
+  float sum = 0.0;
+  for(int y=-1;y<=1;y++){
+    for(int x=-1;x<=1;x++){
+      float d = texture(uShadowMap, pc.xy + vec2(float(x),float(y))*uShadowTexel).r;
+      sum += (d < pc.z - bias*0.002 - 0.0015) ? 1.0 : 0.0;
+    }
+  }
+  return sum / 9.0;
+}
+
+vec3 pointLight(vec3 P, vec3 N, vec3 V, vec3 albedo, float rough, float metal, vec3 f0diff, vec3 f0spec, int i){
+  vec3 lp = uPointPos[i].xyz - P;
+  float dist = length(lp);
+  float radius = uPointPos[i].w;
+  if(dist > radius) return vec3(0.0);
+  vec3 L = lp / max(dist, 1e-4);
+  float att = 1.0 - smoothstep(0.0, radius, dist);
+  att *= att;
+  vec3 H = normalize(L + V);
+  float NoL = max(dot(N,L),0.0), NoV = max(dot(N,V),1e-4), NoH = max(dot(N,H),0.0), VoH = max(dot(V,H),0.0);
+  float a = max(rough*rough, 0.002);
+  float spec = D_GGX(NoH,a) * V_SmithGGX(NoV,NoL,a) * F_Schlick(f0spec, VoH).x;
+  vec3 kd = (1.0 - F_Schlick(f0spec, VoH)) * (1.0-metal);
+  return (kd*f0diff/PI + spec) * uPointCol[i].rgb * uPointCol[i].w * att * NoL;
+}
+
+float h12(vec2 p){
+  p = fract(p*vec2(123.34, 456.23));
+  p += dot(p, p+45.32);
+  return fract(p.x*p.y);
+}
+
+void main(){
+  // facade mode uses world-space box projection so window size stays constant
+  // regardless of per-instance building scale; normal meshes use mesh UVs.
+  vec2 fuv = vUV*uUVScale;
+  if(uFacade > 0.5){
+    vec3 an = abs(vNormalW);
+    if(an.y > 0.7)      fuv = vWorldPos.xz * 0.16;
+    else if(an.x > an.z) fuv = vec2(vWorldPos.z, vWorldPos.y) * 0.16;
+    else                 fuv = vec2(vWorldPos.x, vWorldPos.y) * 0.16;
+  }
+  vec3 albedo = texture(uAlbedoMap, fuv).rgb * uTint;
+  vec4 orm = texture(uORMMap, fuv);
+  float rough = clamp(orm.g * uRoughness, 0.045, 1.0);
+  float metal = clamp(orm.b * uMetallic, 0.0, 1.0);
+
+  // structural damage: scorch + crack darkening as hp drops
+  float dmg = vState.y;
+  if(dmg > 0.01){
+    float grime = h12(floor(fuv*7.0) + vSeed*13.7);
+    float scorchAmt = dmg * (0.35 + 0.65*grime);
+    float crack = smoothstep(0.45, 0.0, abs(fract(fuv.x*3.0 + grime*2.0)-0.5)*2.0-0.55);
+    albedo = mix(albedo, albedo*0.32 + vec3(0.10,0.05,0.02)*scorchAmt, clamp(scorchAmt*0.8,0.0,0.85));
+    albedo *= 1.0 - crack*dmg*0.55;
+    rough = clamp(rough + dmg*0.25, 0.0, 1.0);
+  }
+
+  // tangent-space normal from screen-space derivatives (no tangent attribute)
+  vec3 N = normalize(vNormalW);
+  vec3 dp1 = dFdx(vWorldPos), dp2 = dFdy(vWorldPos);
+  vec2 duv1 = dFdx(fuv), duv2 = dFdy(fuv);
+  vec3 dp2perp = cross(dp2, N), dp1perp = cross(N, dp1);
+  vec3 T = dp2perp*duv1.x + dp1perp*duv2.x;
+  vec3 B = dp2perp*duv1.y + dp1perp*duv2.y;
+  float invmax = inversesqrt(max(dot(T,T), dot(B,B)) + 1e-12);
+  mat3 TBN = mat3(T*invmax, B*invmax, N);
+  vec3 nmap = texture(uNormalMap, fuv).xyz*2.0-1.0;
+  nmap.xy *= uNormalStrength;
+  N = normalize(TBN * nmap);
+
+  vec3 V = normalize(uCamPos - vWorldPos);
+  vec3 L = normalize(uLightDir);
+  vec3 H = normalize(L + V);
+  float NoV = max(dot(N,V), 1e-4);
+  float NoL = max(dot(N,L), 0.0);
+  float NoH = max(dot(N,H), 0.0);
+  float VoH = max(dot(V,H), 0.0);
+
+  vec3 f0 = mix(vec3(0.04), albedo, metal);
+  vec3 diffuseColor = albedo * (1.0 - metal);
+  float a = max(rough*rough, 0.002);
+
+  float shadow = shadowFactor(vWorldPos, N, L, NoL);
+  // lightning: flash temporarily relights + shifts shadows
+  vec3 direct = vec3(0.0);
+  if(NoL > 0.0){
+    vec3 F = F_Schlick(f0, VoH);
+    vec3 spec = D_GGX(NoH,a) * V_SmithGGX(NoV,NoL,a) * F;
+    vec3 kd = (1.0-F) * (1.0-metal);
+    direct = (kd*diffuseColor/PI + spec*0.55) * uLightColor * shadow * NoL;
+    // wet-floor specular spike during flash
+    direct += uLightColor * uFlash * 0.45 * shadow * NoL * vec3(0.7,0.8,1.0);
+  }
+
+  // ambient hemispheric + flash lift
+  vec3 ambient = mix(uAmbientGround, uAmbientSky, N.y*0.5+0.5);
+  ambient += uFlash * vec3(0.30,0.34,0.46);
+  vec3 col = ambient * diffuseColor * (1.0-metal*0.6)
+           + ambient * f0 * 0.85 * (1.0-rough);
+
+  col += direct;
+
+  for(int i=0;i<MAX_POINTS;i++){
+    if(i >= uPointCount) break;
+    col += pointLight(vWorldPos, N, V, albedo, rough, metal, diffuseColor, f0, i);
+  }
+
+  // planar puddle reflection (floor only)
+  if(uUseReflection){
+    float puddle = 1.0 - smoothstep(0.06, 0.5, orm.g); // wet mask from roughness channel
+    if(puddle > 0.01){
+      vec2 suv = gl_FragCoord.xy / uScreenSize;
+      // animated rain ripples distort the reflection
+      vec2 r1 = texture(uRippleMap, vUV*uUVScale*3.0 + vec2(uTime*0.11, uTime*0.07)).rg*2.0-1.0;
+      vec2 r2 = texture(uRippleMap, vUV*uUVScale*5.0 - vec2(uTime*0.09, uTime*0.13)).rg*2.0-1.0;
+      vec2 ripple = (r1+r2)*0.5;
+      suv += ripple * 0.018 * puddle;
+      suv = clamp(suv, vec2(0.002), vec2(0.998));
+      vec3 refl = texture(uReflMap, suv).rgb;
+      float fres = pow(1.0 - NoV, 3.0)*0.9 + 0.1;
+      float reflAmt = puddle * fres * (1.0 - rough) * 1.6;
+      col = mix(col, refl * (0.6+0.4*ambient), clamp(reflAmt,0.0,0.85));
+      // ripple sparkle
+      col += vec3(0.5,0.6,0.75) * max(ripple.y,0.0) * puddle * (uFlash*0.8+0.15) * 0.35;
+    }
+  }
+
+  // hit flash (short warm pulse on impact)
+  col += vec3(1.0, 0.45, 0.18) * vState.w * 0.9;
+
+  // collapsing: dust shimmer + progressive darkening near the base
+  float col01 = vState.z;
+  if(col01 > 0.001){
+    float dust = h12(vec2(vSeed*31.0, floor(vWorldPos.y*3.0 + uTime*7.0)));
+    col = mix(col, vec3(0.42,0.38,0.33)*(0.5+0.5*uFlash+0.5), col01*0.4*(0.4+0.6*dust));
+    col *= 1.0 - col01*0.35*smoothstep(6.0, 0.0, vWorldPos.y);
+  }
+
+  col += uEmissive;
+
+  // facade mode: flickering lit windows (mask packed in ORM alpha channel)
+  if(uFacade > 0.5 && orm.a > 0.01){
+    vec2 cellId = floor(fuv*vec2(4.0, 5.0));
+    float rnd = h12(cellId + vSeed*7.31);
+    float flick = 0.72 + 0.28*sin(uTime*(1.5 + rnd*3.0) + rnd*40.0);
+    float blackout = 1.0 - dmg*0.85;              // destroyed buildings go dark
+    vec3 warm = mix(vec3(1.0,0.72,0.38), vec3(0.42,0.85,1.0), step(0.72, rnd));
+    col += warm * orm.a * flick * uFacadeGlow * clamp(blackout, 0.0, 1.0);
+  }
+
+  // storm fog
+  float dist = length(uCamPos - vWorldPos);
+  float fog = 1.0 - exp(-dist*uFogDensity);
+  fog *= fog;
+  vec3 fogCol = uFogColor + uFlash*vec3(0.35,0.4,0.55);
+  col = mix(col, fogCol, fog);
+
+  fragColor = vec4(col, 1.0);
+}`;
+
+const DEPTH_FS = `#version 300 es
+precision highp float;
+out vec4 fragColor;
+void main(){ fragColor = vec4(1.0); }`;
+
+const SKY_VS = `#version 300 es
+precision highp float;
+out vec2 vNdc;
+void main(){
+  vec2 p = vec2(float((gl_VertexID & 1) << 2), float((gl_VertexID & 2) << 1)) - 1.0;
+  // fullscreen triangle: (-1,-1) (3,-1) (-1,3)
+  vNdc = p;
+  gl_Position = vec4(p, 0.9999, 1.0);
+}`;
+
+const SKY_FS = `#version 300 es
+precision highp float;
+in vec2 vNdc;
+out vec4 fragColor;
+uniform mat4 uInvViewProj;
+uniform vec3 uCamPos;
+uniform vec3 uLightDir;
+uniform float uTime, uFlash;
+uniform vec3 uFogColor;
+
+float h21(vec2 p){
+  p = fract(p*vec2(234.34,435.345));
+  p += dot(p, p+34.23);
+  return fract(p.x*p.y);
+}
+float vnz(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  f = f*f*(3.0-2.0*f);
+  float a = h21(i), b = h21(i+vec2(1,0)), c = h21(i+vec2(0,1)), d = h21(i+vec2(1,1));
+  return a + (b-a)*f.x + (c-a)*f.y + (a-b-c+d)*f.x*f.y;
+}
+float fbm2(vec2 p){
+  float s=0.0, a=0.55;
+  for(int i=0;i<5;i++){ s += a*vnz(p); p = p*2.13 + vec2(17.3, 9.1); a *= 0.5; }
+  return s;
+}
+void main(){
+  vec4 far = uInvViewProj * vec4(vNdc, 1.0, 1.0);
+  vec3 dir = normalize(far.xyz/far.w - uCamPos);
+  float up = clamp(dir.y, -1.0, 1.0);
+
+  // storm gradient: deep indigo zenith into a warm violet-teal horizon band
+  vec3 zenith  = vec3(0.085, 0.115, 0.22);
+  vec3 horizon = vec3(0.30, 0.24, 0.36);
+  vec3 col = mix(horizon, zenith, smoothstep(-0.05, 0.55, up));
+  // vibrant low-sun band: teal glow opposite the key light, amber near it
+  float sunD = max(dot(dir, normalize(uLightDir)), 0.0);
+  float band = (1.0 - smoothstep(-0.02, 0.30, up)) * smoothstep(-0.25, 0.02, up);
+  col += band * (vec3(0.10, 0.22, 0.26) * (1.0 - sunD) + vec3(0.30, 0.16, 0.06) * pow(sunD, 3.0));
+
+  // rolling cloud deck projected on a plane
+  if(dir.y > 0.015){
+    vec2 cuv = uCamPos.xz*0.0 + dir.xz / (dir.y + 0.12) * 1.4;
+    float t = uTime*0.014;
+    float c1 = fbm2(cuv*1.15 + vec2(t, t*0.6));
+    float c2 = fbm2(cuv*2.6 - vec2(t*1.7, t*0.4) + c1*0.8);
+    float cloud = smoothstep(0.42, 0.78, c1*0.65 + c2*0.45);
+    vec3 cloudDark = vec3(0.11, 0.12, 0.20);
+    vec3 cloudLit  = vec3(0.40, 0.40, 0.55);
+    float sunAmt = pow(max(dot(dir, normalize(uLightDir)),0.0), 6.0);
+    vec3 cc = mix(cloudDark, cloudLit, cloud*0.45 + sunAmt*0.55);
+    // storm-cell color: faint magenta fringes on dense cloud edges
+    cc += cloud * (1.0-cloud) * 4.0 * vec3(0.16, 0.05, 0.14);
+    cc += uFlash * vec3(0.75,0.82,1.0) * (0.35 + cloud*0.65);
+    col = mix(col, cc, cloud*0.9 * smoothstep(0.015, 0.12, dir.y));
+  }
+
+  // faint lightning glow bloom toward flash
+  col += uFlash * vec3(0.32,0.38,0.55) * (1.0 - smoothstep(-0.1,0.5,up));
+
+  // horizon haze into fog color
+  col = mix(col, uFogColor + uFlash*vec3(0.3,0.35,0.5), smoothstep(0.16, -0.02, up));
+  fragColor = vec4(col, 1.0);
+}`;
+
+let PROG_PBR, PROG_DEPTH, PROG_SKY;
+function buildCoreShaders(){
+  PROG_PBR   = linkProgram(COMMON_VS_HEAD, PBR_FS, "pbr");
+  PROG_DEPTH = linkProgram(COMMON_VS_HEAD, DEPTH_FS, "depth");
+  PROG_SKY   = linkProgram(SKY_VS, SKY_FS, "sky");
+}
+/* =========================================================================
+   SECTION 7 --SHADERS: particles (instanced billboards), lightning bolts,
+   post-processing (bright pass, blur, ACES composite)
+   ========================================================================= */
+
+const PART_VS = `#version 300 es
+precision highp float;
+// per-vertex unit quad corners
+layout(location=0) in vec2 aCorner;
+// per-instance: pos(3), size, rot, type/temp, alpha, ageFrac, seed
+layout(location=1) in vec4 aPosSize;   // xyz + size
+layout(location=2) in vec4 aRotType;   // rot, type(0 smoke,1 fire,2 dust,3 ember/spark), _, _, _
+layout(location=3) in vec4 aFade;      // alpha, ageFrac, _, seed
+uniform mat4 uProj, uView;
+uniform float uTime;
+out vec2 vCorner;
+out vec4 vRotType;
+out vec4 vFade;
+out vec3 vWorldPos;
+void main(){
+  float size = aPosSize.w;
+  float rot = aRotType.x;
+  float type = aRotType.y;
+  vec3 c = aPosSize.xyz;
+
+  // smoke curl-advected billow: cheap pseudo-curl drift in view space
+  if(type < 0.5){
+    float s = aFade.w;
+    c.x += sin(uTime*0.7 + s*17.0 + c.y*0.6) * size * 0.22;
+    c.z += cos(uTime*0.6 + s*23.0 + c.y*0.5) * size * 0.22;
+    c.y += sin(uTime*0.5 + s*11.0) * size * 0.1;
+  }
+
+  vec4 vp = uView * vec4(c, 1.0);
+  float cs = cos(rot), sn = sin(rot);
+  vec2 off = vec2(aCorner.x*cs - aCorner.y*sn, aCorner.x*sn + aCorner.y*cs) * size;
+  vp.xy += off;
+  vWorldPos = c;
+  vCorner = aCorner;
+  vRotType = aRotType;
+  vFade = aFade;
+  gl_Position = uProj * vp;
+}`;
+
+const PART_FS = `#version 300 es
+precision highp float;
+in vec2 vCorner;
+in vec4 vRotType;
+in vec4 vFade;
+in vec3 vWorldPos;
+out vec4 fragColor;
+uniform sampler2D uDepthTex;
+uniform vec2 uScreenSize;
+uniform vec3 uCamPos;
+uniform vec3 uLightDir;
+uniform vec3 uLightColor;
+uniform float uFlash;
+uniform float uTime;
+uniform vec3 uAmbientSky;
+
+// blackbody-ish fire ramp: white-yellow -> orange -> dark ember
+vec3 fireRamp(float t){
+  // t: 1 = hottest (birth), 0 = dead
+  vec3 c1 = vec3(1.00, 0.96, 0.78);  // white-yellow core
+  vec3 c2 = vec3(1.00, 0.55, 0.12);  // orange
+  vec3 c3 = vec3(0.55, 0.12, 0.03);  // dark ember
+  vec3 c = mix(c3, c2, smoothstep(0.15, 0.62, t));
+  c = mix(c, c1, smoothstep(0.62, 0.95, t));
+  return c;
+}
+
+void main(){
+  float type = vRotType.y;
+  vec2 p = vCorner;
+  float r = length(p);
+  if(r > 1.0) discard;
+  float seed = vFade.w;
+  float age = vFade.y;
+  float alpha = vFade.x;
+
+  // soft depth fade: reconstruct scene linear depth vs particle depth
+  vec2 suv = gl_FragCoord.xy / uScreenSize;
+  float sceneDepth = texture(uDepthTex, suv).r;
+  vec4 vp = vec4(0.0); // compute view-space depth of this particle via NDC
+  // recover view z from clip: we passed world pos; recompute distance
+  float viewDist = length(uCamPos - vWorldPos);
+  // approximate linear scene depth from depth buffer (perspective)
+  // depthTex stores non-linear z; convert with camera near/far known constants
+  float nearF = 0.5, farF = 600.0;
+  float ndc = sceneDepth*2.0-1.0;
+  float sceneDist = (2.0*nearF*farF)/(farF+nearF - ndc*(farF-nearF));
+  float soft = clamp((sceneDist - viewDist) / 2.2, 0.0, 1.0);
+
+  vec3 col = vec3(0.0);
+  float a = 0.0;
+
+  if(type < 0.5){
+    // SMOKE: alpha-blended, lit by directional + flash
+    float body = smoothstep(1.0, 0.25, r);
+    float wisp = 0.75 + 0.25*sin(seed*40.0 + p.x*6.0 + p.y*5.0);
+    a = alpha * body * wisp * soft * smoothstep(0.0, 0.12, age);
+    vec3 lit = uAmbientSky*0.9 + uLightColor*max(dot(normalize(vec3(0.3,1.0,0.2)), uLightDir),0.0)*0.25;
+    lit += uFlash * vec3(0.9,0.95,1.1);
+    float ash = mix(0.16, 0.42, fract(seed*7.13));
+    col = lit * ash * (1.0 - age*0.55);
+    // fire glow beneath young smoke
+    float glow = smoothstep(0.35, 0.0, age) * smoothstep(0.8, 0.1, r);
+    col += vec3(1.0,0.42,0.1) * glow * 0.9;
+  } else if(type < 1.5){
+    // FIRE: additive blackbody ramp
+    float core = smoothstep(1.0, 0.0, r);
+    float flick = 0.85 + 0.15*sin(uTime*9.0 + seed*90.0);
+    col = fireRamp(1.0 - age) * core * core;
+    a = alpha * core * soft;
+    fragColor = vec4(col * a, 1.0);
+    return;
+  } else if(type < 2.5){
+    // DUST: low-lying tan haze
+    float body = smoothstep(1.0, 0.2, r);
+    a = alpha * body * soft * 0.55;
+    col = mix(vec3(0.42,0.38,0.32), vec3(0.6,0.56,0.5), fract(seed*3.7)) *
+          (uAmbientSky*1.2 + uFlash*vec3(0.8,0.85,1.0));
+  } else if(type < 4.5){
+    // WATER DROPLETS: small fast beads, storm-lit, slight specular glint
+    float core = smoothstep(0.85, 0.1, r);
+    a = alpha * core * soft;
+    vec3 base = mix(vec3(0.35,0.48,0.62), vec3(0.55,0.66,0.78), fract(seed*5.1));
+    col = base * (uAmbientSky*1.5 + uFlash*vec3(1.0,1.05,1.2)*1.4 + 0.25);
+    // glint as they arc
+    col += vec3(0.7,0.8,0.95) * smoothstep(0.5,0.0,r) * (0.25 + uFlash*0.8);
+  } else if(type < 5.5){
+    // SPLASH MIST: brief cool haze sheet at the impact point
+    float body = smoothstep(1.0, 0.15, r);
+    a = alpha * body * soft * 0.7;
+    col = mix(vec3(0.4,0.5,0.62), vec3(0.6,0.68,0.78), fract(seed*4.3)) *
+          (uAmbientSky*1.3 + uFlash*vec3(0.9,0.95,1.1) + 0.18);
+  } else {
+    // SPARKS / EMBERS: small additive hot points
+    float core = smoothstep(0.5, 0.0, r);
+    col = fireRamp(0.55 + 0.45*(1.0-age)) * core;
+    a = alpha * core * soft;
+    fragColor = vec4(col * a * 1.6, 1.0);
+    return;
+  }
+  fragColor = vec4(col, a);
+}`;
+
+const PART_FS_FIXED = PART_FS;
+
+const BOLT_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aCenter;
+layout(location=1) in vec3 aDir;     // segment direction (normalized)
+layout(location=2) in vec2 aSide;    // x: -1/+1 side, y: width factor
+uniform mat4 uProj, uView;
+uniform vec3 uCamPos;
+out float vSide;
+out float vT;
+void main(){
+  vec3 toCam = normalize(uCamPos - aCenter);
+  vec3 perp = normalize(cross(aDir, toCam));
+  if(dot(perp,perp) < 0.5) perp = vec3(1.0,0.0,0.0);
+  vec3 pos = aCenter + perp * aSide.x * aSide.y;
+  vSide = aSide.x;
+  vT = aSide.y;
+  gl_Position = uProj * uView * vec4(pos, 1.0);
+}`;
+
+const BOLT_FS = `#version 300 es
+precision highp float;
+in float vSide;
+in float vT;
+out vec4 fragColor;
+uniform float uIntensity;
+uniform vec3 uColor;
+void main(){
+  float core = 1.0 - abs(vSide);
+  core = pow(core, 2.2);
+  vec3 col = mix(uColor*0.4, vec3(1.0,0.98,1.0), core) * uIntensity;
+  fragColor = vec4(col * core, core * uIntensity);
+}`;
+
+/* unlit orientation arrows around the tank. The tank draw path already fills
+   the PBR instance buffer (mat4 + seed + state vec4), so arrows reuse it:
+   vState.x = red channel of the arrow color, vState.w = alpha. */
+const ARROW_FS = `#version 300 es
+precision highp float;
+in vec4 vState;
+out vec4 fragColor;
+void main(){
+  float pulse = 0.82 + 0.18*sin(vState.y*23.0);
+  vec3 col = vec3(vState.x, 0.0, 0.0) * pulse * 1.7;
+  fragColor = vec4(col * vState.w, vState.w);
+}`;
+
+const BLIT_VS = `#version 300 es
+precision highp float;
+out vec2 vUV;
+void main(){
+  vec2 p = vec2(float((gl_VertexID & 1) << 2), float((gl_VertexID & 2) << 1)) - 1.0;
+  vUV = p*0.5 + 0.5;
+  gl_Position = vec4(p, 0.0, 1.0);
+}`;
+
+const BRIGHT_FS = `#version 300 es
+precision highp float;
+in vec2 vUV;
+out vec4 fragColor;
+uniform sampler2D uScene;
+uniform float uThreshold;
+void main(){
+  vec3 c = texture(uScene, vUV).rgb;
+  float l = dot(c, vec3(0.2126,0.7152,0.0722));
+  float k = smoothstep(uThreshold, uThreshold+0.9, l);
+  fragColor = vec4(c * k, 1.0);
+}`;
+
+const BLUR_FS = `#version 300 es
+precision highp float;
+in vec2 vUV;
+out vec4 fragColor;
+uniform sampler2D uSrc;
+uniform vec2 uDir; // texel-scaled direction
+void main(){
+  vec3 sum = texture(uSrc, vUV).rgb * 0.227027;
+  vec2 o1 = uDir * 1.3846153846;
+  vec2 o2 = uDir * 3.2307692308;
+  sum += (texture(uSrc, vUV+o1).rgb + texture(uSrc, vUV-o1).rgb) * 0.3162162162;
+  sum += (texture(uSrc, vUV+o2).rgb + texture(uSrc, vUV-o2).rgb) * 0.0702702703;
+  fragColor = vec4(sum, 1.0);
+}`;
+
+const COMPOSITE_FS = `#version 300 es
+precision highp float;
+in vec2 vUV;
+out vec4 fragColor;
+uniform sampler2D uScene, uBloom;
+uniform float uBloomStrength, uPulse, uTime, uExposure;
+uniform vec2 uResolution;
+
+// ACES filmic (Narkowicz approximation)
+vec3 aces(vec3 x){
+  return clamp((x*(2.51*x+0.03)) / (x*(2.43*x+0.59)+0.14), 0.0, 1.0);
+}
+vec3 linearToSrgb(vec3 c){
+  vec3 lo = c*12.92;
+  vec3 hi = 1.055*pow(max(c, vec3(0.0)), vec3(1.0/2.4)) - 0.055;
+  return mix(lo, hi, step(vec3(0.0031308), c));
+}
+void main(){
+  vec2 uv = vUV;
+  // radial impact/speed pulse: zoom samples toward center
+  float pulseAmt = uPulse * 0.045;
+  vec2 dir = uv - 0.5;
+  vec3 col;
+  if(pulseAmt > 0.0005){
+    vec3 acc = vec3(0.0);
+    float wsum = 0.0;
+    for(int i=0;i<5;i++){
+      float t = float(i)/4.0;
+      float scale = 1.0 - pulseAmt * t * (0.5 + 0.5*sin(uTime*30.0 + float(i)));
+      acc += texture(uScene, 0.5 + dir*scale).rgb;
+      wsum += 1.0;
+    }
+    col = acc / wsum;
+  } else {
+    col = texture(uScene, uv).rgb;
+  }
+  col += texture(uBloom, uv).rgb * uBloomStrength;
+  col *= uExposure;
+  col = aces(col);
+  // vignette
+  float v = smoothstep(1.35, 0.45, length(dir)*1.9);
+  col *= mix(0.72, 1.0, v);
+  // subtle grain for storm mood
+  float g = fract(sin(dot(uv*uResolution, vec2(12.9898,78.233)) + uTime)*43758.5453);
+  col += (g-0.5)*0.012;
+  fragColor = vec4(linearToSrgb(col), 1.0);
+}`;
+
+let PROG_PART, PROG_BOLT, PROG_BRIGHT, PROG_BLUR, PROG_COMPOSITE, PROG_ARROW;
+function buildFxShaders(){
+  PROG_PART      = linkProgram(PART_VS, PART_FS_FIXED, "particles");
+  PROG_BOLT      = linkProgram(BOLT_VS, BOLT_FS, "bolt");
+  PROG_ARROW     = linkProgram(COMMON_VS_HEAD, ARROW_FS, "arrows");
+  PROG_BRIGHT    = linkProgram(BLIT_VS, BRIGHT_FS, "bright");
+  PROG_BLUR      = linkProgram(BLIT_VS, BLUR_FS, "blur");
+  PROG_COMPOSITE = linkProgram(BLIT_VS, COMPOSITE_FS, "composite");
+}
+
+/* =========================================================================
+   SECTION 8 -- RENDER TARGETS: HDR scene, depth, shadow map, reflection, bloom
+   ========================================================================= */
+const SHADOW_SIZE = 2048;
+let RT = {}; // render targets
+
+function makeTex(w, h, internal, format, type, filter){
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  return t;
+}
+function makeFBO(colorTex, depthTex){
+  const fb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  if(colorTex) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colorTex, 0);
+  if(depthTex) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0);
+  const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if(status !== gl.FRAMEBUFFER_COMPLETE){
+    fatal("Framebuffer incomplete: 0x" + status.toString(16));
+    return null;
+  }
+  return fb;
+}
+
+function buildTargets(w, h){
+  // tear down old
+  for(const k in RT){
+    const r = RT[k];
+    if(r && r.fb) gl.deleteFramebuffer(r.fb);
+  }
+  for(const k of ["sceneColor","sceneDepth","sceneDepthCopy","shadowDepth","reflColor","reflDepth","bloomA","bloomB"]){
+    if(RT[k]) gl.deleteTexture(RT[k]);
+  }
+  RT = {};
+  const colorInternal = HDR_OK ? gl.RGBA16F : gl.RGBA8;
+  const colorType = HDR_OK ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+
+  // main HDR scene target
+  RT.sceneColor = makeTex(w, h, colorInternal, gl.RGBA, colorType, gl.LINEAR);
+  RT.sceneDepth = makeTex(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+  // particle soft-fade copy: sampling sceneDepth directly while the scene FBO
+  // has it attached trips SwiftShader's conservative feedback-loop check, so
+  // the depth buffer is blitted here and the particle pass samples the copy.
+  RT.sceneDepthCopy = makeTex(w, h, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+  RT.depthCopyFbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.depthCopyFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, RT.sceneDepthCopy, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  RT.scene = makeFBO(RT.sceneColor, RT.sceneDepth);
+  if(!RT.scene && HDR_OK){
+    // graceful fallback to RGBA8 if float color buffers are unusable
+    HDR_OK = false;
+    return buildTargets(w, h);
+  }
+
+  // directional shadow map 2048^2 DEPTH_COMPONENT24
+  RT.shadowDepth = makeTex(SHADOW_SIZE, SHADOW_SIZE, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+  const shFb = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, RT.shadowDepth, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  const shStatus = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  if(shStatus !== gl.FRAMEBUFFER_COMPLETE) fatal("Shadow FBO incomplete: 0x" + shStatus.toString(16));
+  RT.shadow = shFb;
+
+  // planar reflection target (half res)
+  const rw = Math.max(256, w>>1), rh = Math.max(256, h>>1);
+  RT.reflW = rw; RT.reflH = rh;
+  RT.reflColor = makeTex(rw, rh, colorInternal, gl.RGBA, colorType, gl.LINEAR);
+  RT.reflDepth = makeTex(rw, rh, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, gl.NEAREST);
+  RT.refl = makeFBO(RT.reflColor, RT.reflDepth);
+
+  // bloom ping-pong (quarter res)
+  const bw = Math.max(128, w>>2), bh = Math.max(128, h>>2);
+  RT.bloomA = makeTex(bw, bh, colorInternal, gl.RGBA, colorType, gl.LINEAR);
+  RT.bloomB = makeTex(bw, bh, colorInternal, gl.RGBA, colorType, gl.LINEAR);
+  RT.bloomFboA = makeFBO(RT.bloomA, null);
+  RT.bloomFboB = makeFBO(RT.bloomB, null);
+
+  RT.w = w; RT.h = h;
+}
+
+/* ---------------- ripple normal texture for puddle distortion ---------------- */
+let TEX_RIPPLE;
+function buildRippleTexture(){
+  const S = 256;
+  const data = new Uint8Array(S*S*4);
+  const hgt = new Float32Array(S*S);
+  // rain ripple rings: sum of interfering expanding-ring fields (tileable)
+  for(let y=0;y<S;y++) for(let x=0;x<S;x++){
+    const u = x/S, v = y/S;
+    let h = 0;
+    for(let k=0;k<4;k++){
+      const cu = hash2i(k*13+1, k*7+2, 3)*S, cv = hash2i(k*17+3, k*5+9, 7)*S;
+      const d = Math.hypot(wrapI(x-cu+S/2,S)-S/2, wrapI(y-cv+S/2,S)-S/2) / S;
+      h += Math.sin(d*46 - k*2.1) * Math.exp(-d*7.5) * 0.5;
+    }
+    h += fbm(u*8, v*8, 8, 2, 31)*0.35;
+    hgt[y*S+x] = h;
+  }
+  const H = (x,y) => hgt[wrapI(y,S)*S+wrapI(x,S)];
+  for(let y=0;y<S;y++) for(let x=0;x<S;x++){
+    const dx = (H(x+1,y-1)+2*H(x+1,y)+H(x+1,y+1)) - (H(x-1,y-1)+2*H(x-1,y)+H(x-1,y+1));
+    const dy = (H(x-1,y+1)+2*H(x,y+1)+H(x+1,y+1)) - (H(x-1,y-1)+2*H(x,y-1)+H(x+1,y-1));
+    let nx=-dx*1.4, ny=dy*1.4, nz=1;
+    const il=1/Math.hypot(nx,ny,nz); nx*=il; ny*=il; nz*=il;
+    const i=(y*S+x)*4;
+    data[i]=(nx*0.5+0.5)*255|0; data[i+1]=(ny*0.5+0.5)*255|0;
+    data[i+2]=(nz*0.5+0.5)*255|0; data[i+3]=255;
+  }
+  TEX_RIPPLE = makeDataTexture(gl.RGBA8, data, S);
+}
+
+/* =========================================================================
+   SECTION 9 -- ARENA SCENE: placement, renderables, triangle-budget manager
+   ========================================================================= */
+const ARENA_R = 150;
+let R_PILLARS, R_MONOLITHS, R_RUINS, R_BUILDINGS, R_RUBBLE, R_DEBRIS, R_ARROWS;
+let R_FLOOR, R_HULL, R_TURRET, R_BARREL, R_DRONE_BODY, R_DRONE_RING, R_SHELLS;
+let rubbleList = [];      // static scenery rubble (drawn every frame)
+let dynDebris = [];       // physics debris pool (dynamic instances)
+const DYN_DEBRIS_SLOTS = 260;
+
+// collider representations for physics (static): cylinders + AABBs
+const COLLIDERS = { cylinders: [], aabbs: [] };
+
+let pillarList=[], monolithList=[], ruinList=[], buildingList=[];
+
+function buildArena(){
+  const rnd = mulberry32(20261212);
+  pillarList=[]; monolithList=[]; ruinList=[]; buildingList=[]; rubbleList=[]; dynDebris=[];
+  COLLIDERS.cylinders.length=0;
+  COLLIDERS.aabbs.length=0;
+
+  /* --- hex basalt pillar field: jittered hex grid, cleared spawn pad --- */
+  const spacing = 7.4;
+  for(let q=-23;q<=23;q++) for(let r=-23;r<=23;r++){
+    const x = spacing*(q + r*0.5) + (rnd()-0.5)*2.6;
+    const z = spacing*(r*0.866) + (rnd()-0.5)*2.6;
+    const d = Math.hypot(x,z);
+    if(d > ARENA_R+16 || d < 18) continue;
+    // carve winding avenues so the arena stays playable
+    const lane = Math.abs(Math.sin(Math.atan2(z,x)*3 + d*0.022));
+    if(lane < 0.16 && rnd() < 0.85) continue;
+    const h = 3.5 + rnd()*rnd()*13 + smoothstep(60, ARENA_R, d)*rnd()*8;
+    const s = 1.5 + rnd()*1.8;
+    const pst = { x, y:groundH(x,z)-0.35, z, h, s, rot:rnd()*TAU, seed:rnd(),
+      kind:0, ci:COLLIDERS.cylinders.length,
+      hp: 40 + h*5, maxHp: 40 + h*5, state:0, collapseT:0, dmgFlash:0,
+      shakeX:0, shakeZ:0, tilt:0, tiltAxis:[1,0] };
+    pillarList.push(pst);
+    COLLIDERS.cylinders.push({ x, z, r: s*1.05, h: h+2, dead:false, struct:pst });
+  }
+
+  /* --- jagged monolith ring + scattered cliffs --- */
+  for(let i=0;i<30;i++){
+    const a = i/30*TAU + rnd()*0.2;
+    const d = ARENA_R - 4 - rnd()*24;
+    const x = Math.cos(a)*d, z = Math.sin(a)*d;
+    const mh = 6+rnd()*9, mr = 3.0+rnd()*1.6;
+    const mst = { x, y:groundH(x,z)-0.5, z, h: mh, s: 2.4+rnd()*2.8,
+                  rot:rnd()*TAU, seed:rnd(),
+                  kind:1, ci:COLLIDERS.cylinders.length,
+                  hp: 70 + mh*6, maxHp: 70 + mh*6, state:0, collapseT:0, dmgFlash:0,
+                  shakeX:0, shakeZ:0, tilt:0, tiltAxis:[1,0] };
+    monolithList.push(mst);
+    COLLIDERS.cylinders.push({ x, z, r: mr, h: 14, dead:false, struct:mst });
+  }
+  for(let i=0;i<46;i++){
+    const a = rnd()*TAU, d = 40 + rnd()*(ARENA_R-46);
+    const x = Math.cos(a)*d, z = Math.sin(a)*d;
+    if(Math.hypot(x,z) < 24) continue;
+    const mh2 = 4+rnd()*7, mr2 = 2.2+rnd()*1.2;
+    const mst2 = { x, y:groundH(x,z)-0.5, z, h: mh2, s: 1.7+rnd()*2.3,
+                   rot:rnd()*TAU, seed:rnd(),
+                   kind:1, ci:COLLIDERS.cylinders.length,
+                   hp: 50 + mh2*6, maxHp: 50 + mh2*6, state:0, collapseT:0, dmgFlash:0,
+                   shakeX:0, shakeZ:0, tilt:0, tiltAxis:[1,0] };
+    monolithList.push(mst2);
+    COLLIDERS.cylinders.push({ x, z, r: mr2, h: 12, dead:false, struct:mst2 });
+  }
+
+  /* --- ruined wall segments (AABB colliders; hull mesh reused as ruin slab) --- */
+  for(let i=0;i<40;i++){
+    const a = rnd()*TAU, d = 34 + rnd()*(ARENA_R-40);
+    const x = Math.cos(a)*d, z = Math.sin(a)*d;
+    if(Math.hypot(x,z) < 26) continue;
+    const w = 4+rnd()*9, hgt = 1.6+rnd()*3.4, th = 1.1+rnd()*0.9;
+    const rst = { x, y:groundH(x,z), z, w, h:hgt, t:th, rot:rnd()*TAU, seed:rnd(),
+      kind:2, bi:COLLIDERS.aabbs.length,
+      hp: 46 + w*hgt*4, maxHp: 46 + w*hgt*4, state:0, collapseT:0, dmgFlash:0,
+      shakeX:0, shakeZ:0, tilt:0, tiltAxis:[1,0] };
+    ruinList.push(rst);
+    const ext = Math.max(w,th)*0.5 + 0.5;
+    COLLIDERS.aabbs.push({ x0:x-ext, x1:x+ext, z0:z-ext, z1:z+ext, y0:0, y1:hgt+0.6, dead:false, struct:rst });
+  }
+
+  /* --- destructible arena buildings: boxy towers with lit-window facades,
+         placed on a jittered ring band clear of the spawn pad --- */
+  for(let i=0;i<26;i++){
+    const a = i/26*TAU + (rnd()-0.5)*0.30;
+    const d = 44 + rnd()*74;
+    const x = Math.cos(a)*d, z = Math.sin(a)*d;
+    if(Math.hypot(x,z) < 34) continue;
+    const w = 5.5 + rnd()*5.5, dp = 5.5 + rnd()*5.5;
+    const hgt2 = 9 + rnd()*15 + smoothstep(60, ARENA_R, d)*rnd()*6;
+    const bst = { x, y:groundH(x,z)-0.25, z, w, d:dp, h:hgt2,
+      rot:(rnd()<0.5 ? 0 : Math.PI/2) + (rnd()-0.5)*0.5, seed:rnd(),
+      kind:3, bi:COLLIDERS.aabbs.length,
+      hp: 110 + w*hgt2*2.2, maxHp: 110 + w*hgt2*2.2,
+      state:0, collapseT:0, dmgFlash:0,
+      shakeX:0, shakeZ:0, tilt:0, tiltAxis:[1,0] };
+    buildingList.push(bst);
+    const ext = Math.max(w,dp)*0.5 + 0.4;
+    COLLIDERS.aabbs.push({ x0:x-ext, x1:x+ext, z0:z-ext, z1:z+ext,
+      y0:0, y1:hgt2+0.8, dead:false, struct:bst });
+  }
+
+  /* --- static rubble field (fills the triangle budget) --- */
+  for(let i=0;i<24000;i++){
+    const a = rnd()*TAU, d = 10 + Math.sqrt(rnd())*(ARENA_R+12);
+    const x = Math.cos(a)*d, z = Math.sin(a)*d;
+    rubbleList.push({ x, y:groundH(x,z)+0.1, z,
+      s: 0.28+rnd()*rnd()*1.7, rot:rnd()*TAU, tilt:rnd()*0.7-0.35, seed:rnd() });
+  }
+
+  // dynamic debris pool
+  for(let i=0;i<DYN_DEBRIS_SLOTS;i++){
+    dynDebris.push({ alive:false, x:0,y:-99,z:0, s:1, rx:0,ry:0,rz:0,
+      vx:0,vy:0,vz:0, wx:0,wy:0,wz:0, life:0, seed:rnd() });
+  }
+}
+
+/* ---------------- renderable construction ---------------- */
+function buildRenderables(){
+  R_FLOOR      = makeRenderable(MESH_FLOOR, makeInstancedBuffer(1,false));
+  R_PILLARS    = makeRenderable(MESH_PILLAR,   makeInstancedBuffer(pillarList.length,false));
+  R_MONOLITHS  = makeRenderable(MESH_MONOLITH, makeInstancedBuffer(monolithList.length,false));
+  R_RUINS      = makeRenderable(MESH_HULL,     makeInstancedBuffer(ruinList.length,false));
+  R_BUILDINGS  = makeRenderable(MESH_BUILDING, makeInstancedBuffer(buildingList.length,false));
+  R_RUBBLE     = makeRenderable(MESH_DEBRIS,   makeInstancedBuffer(rubbleList.length,false));
+  R_DEBRIS     = makeRenderable(MESH_DEBRIS,   makeInstancedBuffer(DYN_DEBRIS_SLOTS,true));
+  R_HULL       = makeRenderable(MESH_HULL,     makeInstancedBuffer(1,false));
+  R_TURRET     = makeRenderable(MESH_TURRET,   makeInstancedBuffer(1,false));
+  R_BARREL     = makeRenderable(MESH_BARREL,   makeInstancedBuffer(1,false));
+  R_DRONE_BODY = makeRenderable(MESH_DRONE_BODY, makeInstancedBuffer(DRONE_MAX,false));
+  R_DRONE_RING = makeRenderable(MESH_DRONE_RING, makeInstancedBuffer(DRONE_MAX,false));
+  R_SHELLS     = makeRenderable(MESH_SHELL,    makeInstancedBuffer(SHELL_MAX+40,true));
+  R_ARROWS     = makeRenderable(MESH_ARROW,    makeInstancedBuffer(4,true));
+
+  const tmp = new Float32Array(16);
+  pillarList.forEach((p,i)=>{
+    m4TRS(tmp, p.x,p.y,p.z, p.rot,0,0, p.s,p.h,p.s);
+    setInstance(R_PILLARS.ib, i, tmp, p.seed, structState(p));
+  });
+  uploadInstances(R_PILLARS.ib, pillarList.length);
+  monolithList.forEach((p,i)=>{
+    m4TRS(tmp, p.x,p.y,p.z, p.rot,0,0, p.s,p.h*0.33,p.s);
+    setInstance(R_MONOLITHS.ib, i, tmp, p.seed, structState(p));
+  });
+  uploadInstances(R_MONOLITHS.ib, monolithList.length);
+  ruinList.forEach((p,i)=>{
+    m4TRS(tmp, p.x,p.y+p.h*0.5,p.z, p.rot,0,0, p.w*0.5,p.h*0.5,p.t*0.5);
+    setInstance(R_RUINS.ib, i, tmp, p.seed, structState(p));
+  });
+  uploadInstances(R_RUINS.ib, ruinList.length);
+  buildingList.forEach((p,i)=>{
+    m4TRS(tmp, p.x, p.y, p.z, p.rot, 0, 0, p.w, p.h, p.d);
+    setInstance(R_BUILDINGS.ib, i, tmp, p.seed, structState(p));
+  });
+  uploadInstances(R_BUILDINGS.ib, buildingList.length);
+  rubbleList.forEach((p,i)=>{
+    m4TRS(tmp, p.x,p.y,p.z, p.rot, p.tilt, 0, p.s,p.s,p.s);
+    setInstance(R_RUBBLE.ib, i, tmp, p.seed);
+  });
+  uploadInstances(R_RUBBLE.ib, rubbleList.length);
+  // hidden initial dynamic debris
+  for(let i=0;i<DYN_DEBRIS_SLOTS;i++){
+    m4TRS(tmp, 0,-999,0, 0,0,0, 0.001,0.001,0.001);
+    setInstance(R_DEBRIS.ib, i, tmp, 0);
+  }
+  uploadInstances(R_DEBRIS.ib, DYN_DEBRIS_SLOTS);
+  R_DEBRIS.used = 0; // updated per frame by dynamic count
+  R_PILLARS.used = pillarList.length;
+  R_MONOLITHS.used = monolithList.length;
+  R_RUINS.used = ruinList.length;
+  R_BUILDINGS.used = buildingList.length;
+  R_FLOOR.used = 1;
+  setInstance(R_FLOOR.ib, 0, m4_identity(), 0);
+  uploadInstances(R_FLOOR.ib, 1);
+}
+
+/* ---------------- destructible structure instance sync ----------------
+   Every frame we re-upload pillar/monolith/ruin instances so damage scorch,
+   impact shake and the topple-and-sink collapse animation reach the GPU.
+   Static structures that are untouched skip the matrix rebuild (cheap check). */
+const _structState = { dmg:0, col:0, flash:0 };
+function collapseDur(s){
+  return s.kind===2 ? COLLAPSE_DUR*0.7 : (s.kind===3 ? COLLAPSE_DUR*0.8 : COLLAPSE_DUR);
+}
+function structState(s){
+  _structState.dmg = clamp(1 - s.hp/s.maxHp, 0, 1);
+  const dur = collapseDur(s);
+  _structState.col = s.state===0 ? 0 : clamp(s.collapseT/(dur*0.6), 0, 1);
+  _structState.flash = s.dmgFlash;
+  return _structState;
+}
+const _structTmp = new Float32Array(16);
+function uploadStructureInstances(){
+  // pillars: mesh origin at base, scale (s, h, s)
+  for(let i=0;i<pillarList.length;i++){
+    const p = pillarList[i];
+    let sink = 0;
+    if(p.state===2) sink = clamp((p.collapseT-COLLAPSE_DUR)*1.4, 0, 1);
+    const sy = 1 - sink*0.85, sxz = 1 - sink*0.2;
+    m4TRS(_structTmp, p.x+p.shakeX, p.y - sink*p.h*0.6, p.z+p.shakeZ,
+      p.rot, p.tilt*p.tiltAxis[1], p.tilt*p.tiltAxis[0], p.s*sxz, p.h*sy, p.s*sxz);
+    setInstance(R_PILLARS.ib, i, _structTmp, p.seed, structState(p));
+  }
+  uploadInstances(R_PILLARS.ib, pillarList.length);
+  // monoliths: drawn with height*0.33
+  for(let i=0;i<monolithList.length;i++){
+    const p = monolithList[i];
+    let sink = 0;
+    if(p.state===2) sink = clamp((p.collapseT-COLLAPSE_DUR)*1.4, 0, 1);
+    const sy = 1 - sink*0.85, sxz = 1 - sink*0.2;
+    m4TRS(_structTmp, p.x+p.shakeX, p.y - sink*p.h*0.33*0.5, p.z+p.shakeZ,
+      p.rot, p.tilt*p.tiltAxis[1], p.tilt*p.tiltAxis[0], p.s*sxz, p.h*0.33*sy, p.s*sxz);
+    setInstance(R_MONOLITHS.ib, i, _structTmp, p.seed, structState(p));
+  }
+  uploadInstances(R_MONOLITHS.ib, monolithList.length);
+  // ruins: center-anchored slab
+  for(let i=0;i<ruinList.length;i++){
+    const p = ruinList[i];
+    let sink = 0;
+    if(p.state===2) sink = clamp((p.collapseT-COLLAPSE_DUR*0.7)*1.6, 0, 1);
+    const sy = 1 - sink*0.8, sxz = 1 - sink*0.15;
+    m4TRS(_structTmp, p.x+p.shakeX, p.y+p.h*0.5 - sink*p.h*0.45, p.z+p.shakeZ,
+      p.rot, p.tilt*p.tiltAxis[1], p.tilt*p.tiltAxis[0], p.w*0.5*sxz, p.h*0.5*sy, p.t*0.5);
+    setInstance(R_RUINS.ib, i, _structTmp, p.seed, structState(p));
+  }
+  uploadInstances(R_RUINS.ib, ruinList.length);
+  // buildings: base-anchored, topple + sink like the ruins but heavier
+  for(let i=0;i<buildingList.length;i++){
+    const p = buildingList[i];
+    let sink = 0;
+    if(p.state===2) sink = clamp((p.collapseT-COLLAPSE_DUR*0.8)*1.5, 0, 1);
+    const sy = 1 - sink*0.82, sxz = 1 - sink*0.18;
+    m4TRS(_structTmp, p.x+p.shakeX, p.y - sink*p.h*0.5, p.z+p.shakeZ,
+      p.rot, p.tilt*p.tiltAxis[1]*0.8, p.tilt*p.tiltAxis[0]*0.8, p.w*sxz, p.h*sy, p.d*sxz);
+    setInstance(R_BUILDINGS.ib, i, _structTmp, p.seed, structState(p));
+  }
+  uploadInstances(R_BUILDINGS.ib, buildingList.length);
+}
+
+/* ---------------- dynamic debris spawn/update ---------------- */
+let dynCursor = 0;
+function spawnDebris(x,y,z, n, power){
+  for(let i=0;i<n;i++){
+    const d = dynDebris[dynCursor];
+    dynCursor = (dynCursor+1) % DYN_DEBRIS_SLOTS;
+    const a = Math.random()*TAU;
+    const sp = power*(0.35+Math.random()*0.95);
+    d.alive=true;
+    d.x=x; d.y=y+0.35; d.z=z;
+    d.vx=Math.cos(a)*sp; d.vz=Math.sin(a)*sp; d.vy=2.5+Math.random()*power*0.85;
+    d.s=0.3+Math.random()*0.7;
+    d.rx=Math.random()*TAU; d.ry=Math.random()*TAU; d.rz=Math.random()*TAU;
+    d.wx=(Math.random()-0.5)*10; d.wy=(Math.random()-0.5)*10; d.wz=(Math.random()-0.5)*10;
+    d.life=6+Math.random()*5;
+  }
+}
+const _dynTmp = new Float32Array(16);
+function updateDebrisInstances(){
+  let n=0;
+  for(const d of dynDebris){
+    if(!d.alive) continue;
+    m4TRS(_dynTmp, d.x,d.y,d.z, d.ry, d.rx, d.rz, d.s,d.s,d.s);
+    setInstance(R_DEBRIS.ib, n, _dynTmp, d.seed);
+    n++;
+  }
+  R_DEBRIS.used = n;
+  if(n>0) uploadInstances(R_DEBRIS.ib, n);
+}
+
+/* ---------------- graphics presets / triangle budget ----------------
+   Live triangles/frame = sum over draws of (indexCount/3 * instanceCount).
+   The allocator below guarantees the preset target using the rubble pool. */
+const PRESETS = {
+  ULTRA:    { label:"ULTRA 1M+",     target:1_060_000, reflDiv:2, bloomDiv:2 },
+  BALANCED: { label:"BALANCED 500k", target:520_000,   reflDiv:3, bloomDiv:2 }
+};
+let currentPreset = "ULTRA";
+let budgetTris = 0;
+
+function computeBaseTris(){
+  // triangles from fixed scenery + gameplay geometry (per full preset)
+  let t = 0;
+  t += MESH_FLOOR.tris;
+  t += MESH_PILLAR.tris   * pillarList.length;
+  t += MESH_MONOLITH.tris * monolithList.length;
+  t += MESH_HULL.tris     * ruinList.length;
+  t += MESH_BUILDING.tris * buildingList.length;
+  t += MESH_HULL.tris*2 + MESH_TURRET.tris + MESH_BARREL.tris;      // player
+  t += (MESH_DRONE_BODY.tris + MESH_DRONE_RING.tris) * 14;          // drone max
+  t += MESH_SHELL.tris * (SHELL_MAX+40);
+  t += MESH_QUAD.tris * 8;
+  return t;
+}
+
+function applyPreset(name){
+  currentPreset = name;
+  const P = PRESETS[name];
+  const base = computeBaseTris();
+  // rubble fills the remainder (its instances are the budget knob)
+  const rubbleTrisEach = MESH_DEBRIS.tris;
+  let rubbleUsed = Math.ceil((P.target - base) / rubbleTrisEach);
+  rubbleUsed = clamp(rubbleUsed, 0, rubbleList.length);
+  R_RUBBLE.used = rubbleUsed;
+  // dynamic debris always fully allocated (small)
+  budgetTris = base + rubbleUsed*rubbleTrisEach;
+  document.getElementById("presetNum").textContent = name;
+  document.getElementById("presetBtn").textContent = "Preset: " + P.label;
+  buildTargets(canvasW, canvasH);
+}
+/* =========================================================================
+   SECTION 10 --VFX: particle pools (zero per-frame alloc), lightning, lights
+   ========================================================================= */
+
+/* ---------------- GPU particle pools ----------------
+   Two pools so blend modes stay constant per draw:
+   - ALPHA pool (smoke type 0, dust type 2)
+   - ADD  pool (fire type 1, sparks type 3)
+   Instance layout (12 floats): pos(3) size | rot type pad pad | alpha ageFrac pad seed
+   We pack as: aPosSize(4) aRotType(4) aFade(4) = 12 floats. */
+const PART_STRIDE = 12;
+function makeParticlePool(slots){
+  const data = new Float32Array(slots*PART_STRIDE);
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const quadVb = gl.createBuffer(); // unit quad (two tris, no indices -> drawArraysInstanced)
+  gl.bindBuffer(gl.ARRAY_BUFFER, quadVb);
+  const corners = new Float32Array([-1,-1, 1,-1, 1,1, -1,-1, 1,1, -1,1]);
+  gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  const ib = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, ib);
+  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.FLOAT,false,48,0);  gl.vertexAttribDivisor(1,1);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,4,gl.FLOAT,false,48,16); gl.vertexAttribDivisor(2,1);
+  gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,4,gl.FLOAT,false,48,32); gl.vertexAttribDivisor(3,1);
+  gl.bindVertexArray(null);
+  // CPU-side particle state (structure-of-objects would allocate; use typed arrays)
+  return {
+    vao, buf:ib, data, slots,
+    px:new Float32Array(slots), py:new Float32Array(slots), pz:new Float32Array(slots),
+    vx:new Float32Array(slots), vy:new Float32Array(slots), vz:new Float32Array(slots),
+    size:new Float32Array(slots), grow:new Float32Array(slots),
+    rot:new Float32Array(slots), rotV:new Float32Array(slots),
+    type:new Uint8Array(slots), life:new Float32Array(slots), maxLife:new Float32Array(slots),
+    alpha:new Float32Array(slots), alpha0:new Float32Array(slots),
+    seed:new Float32Array(slots),
+    count:0, free:[], // free list of slot indices
+    init(){ for(let i=slots-1;i>=0;i--) this.free.push(i); this.count=0; },
+    spawn(){
+      if(this.free.length===0) return -1;
+      return this.free.pop();
+    },
+    kill(i){
+      this.free.push(i);
+    }
+  };
+}
+let POOL_SMOKE, POOL_FIRE;
+
+function initParticles(){
+  POOL_SMOKE = makeParticlePool(2600);
+  POOL_FIRE  = makeParticlePool(2600);
+  POOL_SMOKE.init(); POOL_FIRE.init();
+}
+
+function emitParticle(pool, x,y,z, vx,vy,vz, size, grow, life, alpha, type, seedBase){
+  const i = pool.spawn();
+  if(i<0) return;
+  pool.px[i]=x; pool.py[i]=y; pool.pz[i]=z;
+  pool.vx[i]=vx; pool.vy[i]=vy; pool.vz[i]=vz;
+  pool.size[i]=size; pool.grow[i]=grow;
+  pool.rot[i]=Math.random()*TAU; pool.rotV[i]=(Math.random()-0.5)*1.6;
+  pool.type[i]=type;
+  pool.life[i]=life; pool.maxLife[i]=life;
+  pool.alpha[i]=alpha; pool.alpha0[i]=alpha;
+  pool.seed[i]=(seedBase!==undefined?seedBase:Math.random());
+  pool.count = Math.max(pool.count, i+1);
+}
+
+function updateParticlePool(pool, dt){
+  let maxLive = 0;
+  const D = pool.data;
+  for(let i=0;i<pool.count;i++){
+    if(pool.life[i] <= 0) continue;
+    pool.life[i] -= dt;
+    if(pool.life[i] <= 0){
+      // deactivate immediately: blank its GPU record so no ghost is drawn
+      pool.kill(i);
+      const o=i*PART_STRIDE;
+      for(let k=0;k<12;k++) D[o+k]=0;
+      D[o+1]=-9999; // park far below the arena
+      continue;
+    }
+    maxLive = i+1;
+    // integrate
+    pool.px[i]+=pool.vx[i]*dt; pool.py[i]+=pool.vy[i]*dt; pool.pz[i]+=pool.vz[i]*dt;
+    pool.rot[i]+=pool.rotV[i]*dt;
+    pool.size[i]+=pool.grow[i]*dt;
+    // type-specific drag/buoyancy
+    const t = pool.type[i];
+    if(t===0){ // smoke: rise + damp
+      pool.vy[i]+=1.1*dt; pool.vx[i]*=(1-1.4*dt); pool.vz[i]*=(1-1.4*dt); pool.vy[i]*=(1-0.8*dt);
+    } else if(t===2){ // dust: settle + strong drag
+      pool.vy[i]-=1.8*dt; if(pool.py[i]<groundH(pool.px[i],pool.pz[i])+0.05){ pool.py[i]=groundH(pool.px[i],pool.pz[i])+0.05; pool.vy[i]=0; }
+      pool.vx[i]*=(1-2.6*dt); pool.vz[i]*=(1-2.6*dt);
+    } else if(t===3){ // sparks: gravity
+      pool.vy[i]-=22*dt;
+    } else if(t===4){ // water droplets: gravity + light drag, die on ground
+      pool.vy[i]-=19*dt;
+      pool.vx[i]*=(1-0.5*dt); pool.vz[i]*=(1-0.5*dt);
+      if(pool.py[i] < groundH(pool.px[i],pool.pz[i])+0.06){ pool.life[i]=0; }
+    } else if(t===5){ // splash mist: slow rise + heavy drag
+      pool.vy[i]+=0.6*dt;
+      pool.vx[i]*=(1-2.2*dt); pool.vz[i]*=(1-2.2*dt); pool.vy[i]*=(1-1.6*dt);
+    }
+    const frac = clamp(1 - pool.life[i]/pool.maxLife[i], 0, 1); // 0 birth -> 1 death
+    let a = pool.alpha0[i];
+    if(t===0) a *= smoothstep(0,0.15,frac) * (1-frac*frac);        // smoke fade in/out
+    else if(t===1) a *= (1-frac)*(1-frac);                           // fire
+    else if(t===2) a *= (1-frac)*smoothstep(0,0.1,frac);             // dust
+    else if(t===4) a *= 1.0-frac*frac;                               // droplets hold then vanish
+    else if(t===5) a *= (1-frac)*smoothstep(0,0.12,frac);            // mist
+    else a *= (1-frac);                                              // sparks
+    pool.alpha[i]=a;
+    const o=i*PART_STRIDE;
+    D[o]=pool.px[i]; D[o+1]=pool.py[i]; D[o+2]=pool.pz[i]; D[o+3]=pool.size[i];
+    D[o+4]=pool.rot[i]; D[o+5]=t; D[o+6]=0; D[o+7]=0;
+    D[o+8]=a; D[o+9]=frac; D[o+10]=0; D[o+11]=pool.seed[i];
+  }
+  pool.count = maxLive;
+  if(pool.count>0){
+    gl.bindBuffer(gl.ARRAY_BUFFER, pool.buf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, pool.data, 0, pool.count*PART_STRIDE);
+  }
+}
+
+/* ---------------- particle emitters ---------------- */
+let particleSeed = 0;
+function emitExplosion(x,y,z, scale){
+  const nF = Math.floor(14*scale), nS = Math.floor(8*scale), nD = Math.floor(6*scale);
+  for(let i=0;i<nF;i++){
+    const a=Math.random()*TAU, e=Math.random()*Math.PI- Math.PI*0.15;
+    const sp = 6+Math.random()*10*scale;
+    emitParticle(POOL_FIRE, x,y,z,
+      Math.cos(a)*Math.cos(e)*sp, Math.sin(e)*sp+3, Math.sin(a)*Math.cos(e)*sp,
+      0.5+Math.random()*0.8*scale, 2.2*scale, 0.45+Math.random()*0.4, 0.9, 1, particleSeed++);
+  }
+  for(let i=0;i<nS;i++){
+    const a=Math.random()*TAU, sp=2+Math.random()*4;
+    emitParticle(POOL_SMOKE, x+(Math.random()-0.5)*scale, y+0.3, z+(Math.random()-0.5)*scale,
+      Math.cos(a)*sp*0.4, 1.5+Math.random()*2.5, Math.sin(a)*sp*0.4,
+      0.8+Math.random()*1.2*scale, 2.6*scale, 1.6+Math.random()*1.6, 0.5, 0, particleSeed++);
+  }
+  for(let i=0;i<nD;i++){
+    const a=Math.random()*TAU, sp=3+Math.random()*5;
+    emitParticle(POOL_SMOKE, x,y-0.4,z,
+      Math.cos(a)*sp, 0.8+Math.random(), Math.sin(a)*sp,
+      0.7+Math.random()*0.8, 2.0, 0.9+Math.random()*0.8, 0.4, 2, particleSeed++);
+  }
+  for(let i=0;i<Math.floor(6*scale);i++){
+    const a=Math.random()*TAU, e=Math.random()*0.9;
+    const sp=9+Math.random()*14;
+    emitParticle(POOL_FIRE, x,y,z,
+      Math.cos(a)*Math.cos(e)*sp, Math.sin(e)*sp+2, Math.sin(a)*Math.cos(e)*sp,
+      0.12+Math.random()*0.12, -0.02, 0.7+Math.random()*0.6, 1.0, 3, particleSeed++);
+  }
+}
+function emitMuzzle(x,y,z, dx,dy,dz){
+  for(let i=0;i<7;i++){
+    const sp=2+Math.random()*5;
+    emitParticle(POOL_FIRE, x,y,z,
+      dx*sp+(Math.random()-0.5)*3, dy*sp+(Math.random()-0.5)*3, dz*sp+(Math.random()-0.5)*3,
+      0.3+Math.random()*0.3, 1.4, 0.18+Math.random()*0.14, 0.95, 1, particleSeed++);
+  }
+  for(let i=0;i<3;i++){
+    emitParticle(POOL_SMOKE, x,y,z,
+      dx*1.4+(Math.random()-0.5), dy*1.4+0.6, dz*1.4+(Math.random()-0.5),
+      0.35, 1.6, 0.7+Math.random()*0.5, 0.35, 0, particleSeed++);
+  }
+}
+function emitThrusterDust(x,y,z, vx,vz, speed){
+  const sp = speed*0.16;
+  emitParticle(POOL_SMOKE, x+(Math.random()-0.5)*0.8, y, z+(Math.random()-0.5)*0.8,
+    vx*-0.18+(Math.random()-0.5)*sp, 0.4+Math.random()*0.8, vz*-0.18+(Math.random()-0.5)*sp,
+    0.45+Math.random()*0.5, 1.7, 0.55+Math.random()*0.5, clamp(speed*0.02,0.1,0.4), 2, particleSeed++);
+}
+function emitFireJet(x,y,z, scale){
+  emitParticle(POOL_FIRE, x,y,z,
+    (Math.random()-0.5)*1.4, 1.6+Math.random()*2.2, (Math.random()-0.5)*1.4,
+    0.4+Math.random()*0.4*scale, 1.6, 0.4+Math.random()*0.35, 0.8, 1, particleSeed++);
+  if(Math.random()<0.5)
+    emitParticle(POOL_SMOKE, x,y+0.6,z,
+      (Math.random()-0.5)*0.8, 1.4+Math.random(), (Math.random()-0.5)*0.8,
+      0.5+Math.random()*0.5, 2.2, 1.4+Math.random(), 0.4, 0, particleSeed++);
+}
+
+/* ---------------- point light pool (fixed uniform array) ---------------- */
+const MAX_POINTS = 12;
+const pointLights = [];
+for(let i=0;i<MAX_POINTS;i++) pointLights.push({x:0,y:-999,z:0,r:0,cr:0,cg:0,cb:0,int:0,pri:0,decay:0});
+function addPointLight(x,y,z,r,cr,cg,cb,intensity,priority,decay){
+  // find weakest / free slot
+  let slot=-1, weakest=Infinity;
+  for(let i=0;i<MAX_POINTS;i++){
+    if(pointLights[i].int<=0.001){ slot=i; break; }
+    if(pointLights[i].pri < weakest){ weakest=pointLights[i].pri; slot=i; }
+  }
+  if(slot<0) return;
+  const L=pointLights[slot];
+  L.x=x;L.y=y;L.z=z;L.r=r;L.cr=cr;L.cg=cg;L.cb=cb;L.int=intensity;
+  L.pri=priority; L.decay=decay;
+}
+function updatePointLights(dt){
+  for(const L of pointLights){
+    if(L.int>0){
+      L.int -= L.decay*dt;
+      if(L.int<0) L.int=0;
+    }
+  }
+}
+
+/* ---------------- camera shake / pulse state ---------------- */
+const camFx = {
+  trauma:0,        // decays; shake amplitude ~ trauma^2
+  pulse:0,         // radial post pulse from impacts
+  shakeT:0,
+  addTrauma(t){ this.trauma = clamp(this.trauma+t, 0, 1); },
+  addPulse(p){ this.pulse = clamp(this.pulse+p, 0, 1); },
+  update(dt){
+    this.trauma = Math.max(0, this.trauma - dt*1.7);
+    this.pulse  = Math.max(0, this.pulse  - dt*2.6);
+    this.shakeT += dt;
+  },
+  offset(outPos, outRoll){
+    const s = this.trauma*this.trauma;
+    const t = this.shakeT;
+    const n1 = Math.sin(t*47.3)*0.6 + Math.sin(t*91.7)*0.4;
+    const n2 = Math.sin(t*53.1+2.1)*0.6 + Math.sin(t*83.3+1.3)*0.4;
+    const n3 = Math.sin(t*41.7+4.2);
+    outPos[0]+=n1*s*0.35; outPos[1]+=n2*s*0.3; outPos[2]+=n3*s*0.2;
+    outRoll += n3*s*0.03;
+    return s;
+  }
+};
+
+/* ---------------- lightning bolts (midpoint displacement ribbons) ---------------- */
+const BOLT_MAX_SEG = 220;
+const BOLT_VERTS = BOLT_MAX_SEG*2*4; // quad strip: 2 verts per side-sample x 2 tris
+let boltVB, boltData, boltVertCount = 0, boltIntensity = 0;
+let lightning = { timer: 3.5, flash: 0, dirShiftX:0, dirShiftZ:0, active:false, nextStrikeX:0, nextStrikeZ:0 };
+
+function initBolts(){
+  boltData = new Float32Array(BOLT_VERTS*8); // center(3) dir(3) side(2)
+  boltVB = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, boltVB);
+  gl.bufferData(gl.ARRAY_BUFFER, boltData.byteLength, gl.DYNAMIC_DRAW);
+}
+
+// generate one bolt polyline via midpoint displacement + branches
+function generateBolt(x0,y0,z0, x1,y1,z1, detail, disp, out, maxOut){
+  // iterative midpoint displacement in 3D with perpendicular jitter
+  let pts = [[x0,y0,z0],[x1,y1,z1]];
+  let d = disp;
+  for(let it=0; it<detail; it++){
+    if(pts.length*2 > maxOut) break;
+    const np = [pts[0]];
+    for(let i=0;i<pts.length-1;i++){
+      const a=pts[i], b=pts[i+1];
+      const mx=(a[0]+b[0])/2, my=(a[1]+b[1])/2, mz=(a[2]+b[2])/2;
+      const j = d * (0.4+Math.random()*0.9);
+      np.push([
+        mx + (Math.random()-0.5)*j,
+        my + (Math.random()-0.5)*j*0.55,
+        mz + (Math.random()-0.5)*j
+      ], b);
+    }
+    pts = np;
+    d *= 0.55;
+  }
+  const room = maxOut - out.length;
+  for(let i=0;i<Math.min(pts.length, room); i++) out.push(pts[i]);
+  return pts;
+}
+
+function buildBoltMesh(targetX, targetZ){
+  const out = [];
+  const topY = 68 + Math.random()*22;
+  // main channel: cloud to ground (detail 6 -> up to 65 points)
+  const sx = targetX + (Math.random()-0.5)*26;
+  const sz = targetZ + (Math.random()-0.5)*26;
+  const main = generateBolt(sx, topY, sz, targetX, groundH(targetX,targetZ)+0.2, targetZ, 6, 26, out, BOLT_MAX_SEG);
+  // branches
+  const nBranch = 2+Math.floor(Math.random()*3);
+  for(let b=0;b<nBranch;b++){
+    const idx = Math.floor(main.length*(0.25+Math.random()*0.5));
+    if(idx>=main.length-1) continue;
+    const p = main[idx];
+    const ang = Math.random()*TAU;
+    const len = 8+Math.random()*16;
+    generateBolt(p[0],p[1],p[2],
+      p[0]+Math.cos(ang)*len, p[1]-len*(0.5+Math.random()*0.8), p[2]+Math.sin(ang)*len,
+      4, 7, out, BOLT_MAX_SEG);
+  }
+  // convert polyline to ribbon vertices (center, dir, side)
+  let w = 0;
+  const D = boltData;
+  for(let i=0;i<out.length-1 && w < BOLT_MAX_SEG*2;i++){
+    const a=out[i], b=out[i+1];
+    let dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2];
+    const il=1/(Math.hypot(dx,dy,dz)||1); dx*=il; dy*=il; dz*=il;
+    const width = 0.34 * (1 - i/out.length*0.55);
+    // two triangles per segment: emit 6 verts (two tris) sharing endpoints
+    for(const v of [[a,-1],[b,-1],[b,1],[a,-1],[b,1],[a,1]]){
+      const p=v[0], s=v[1];
+      D[w*8]=p[0]; D[w*8+1]=p[1]; D[w*8+2]=p[2];
+      D[w*8+3]=dx; D[w*8+4]=dy; D[w*8+5]=dz;
+      D[w*8+6]=s;  D[w*8+7]=width;
+      w++;
+    }
+  }
+  boltVertCount = w;
+  gl.bindBuffer(gl.ARRAY_BUFFER, boltVB);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, boltData, 0, boltVertCount*8);
+}
+
+function strikeLightning(){
+  const a = Math.random()*TAU, d = 20+Math.random()*(ARENA_R+30);
+  const tx = Math.cos(a)*d, tz = Math.sin(a)*d;
+  lightning.nextStrikeX = tx; lightning.nextStrikeZ = tz;
+  buildBoltMesh(tx, tz);
+  boltIntensity = 1.0;
+  lightning.flash = 1.0;
+  lightning.active = true;
+  // shadow direction shift during flash
+  lightning.dirShiftX = (Math.random()-0.5)*0.14;
+  lightning.dirShiftZ = (Math.random()-0.5)*0.14;
+  // point light at strike + sky flash
+  const gy = groundH(tx,tz);
+  addPointLight(tx, gy+6, tz, 70, 0.75,0.82,1.0, 26, 2.0, 3.2);
+  addPointLight(tx, gy+1.5, tz, 26, 0.85,0.9,1.0, 14, 3.0, 6.0);
+  camFx.addTrauma(0.22);
+  // ground scorch smoke column
+  for(let i=0;i<8;i++){
+    emitParticle(POOL_SMOKE, tx+(Math.random()-0.5)*3, gy+0.5, tz+(Math.random()-0.5)*3,
+      (Math.random()-0.5)*1.5, 2+Math.random()*3, (Math.random()-0.5)*1.5,
+      1.2+Math.random(), 2.8, 2.5+Math.random()*2, 0.4, 0, particleSeed++);
+  }
+  for(let i=0;i<6;i++){
+    emitParticle(POOL_FIRE, tx, gy+0.3, tz,
+      (Math.random()-0.5)*7, 3+Math.random()*6, (Math.random()-0.5)*7,
+      0.3+Math.random()*0.4, 0.8, 0.5+Math.random()*0.5, 0.9, 1, particleSeed++);
+  }
+}
+/* =========================================================================
+   SECTION 11 --PHYSICS & GAMEPLAY
+   Fixed timestep 1/60 accumulator, dt clamped 0.05, 4 substeps per tick.
+   ========================================================================= */
+const STEP = 1/60, SUBSTEPS = 4, H = STEP/SUBSTEPS;
+
+const input = { fwd:0, turn:0, strafe:0, boost:false, fire:false,
+                mouseX:0, mouseY:0, aimYaw:0, aimPitch:0 };
+
+/* ---------------- player tank ---------------- */
+const tank = {
+  x:0, y:0, z:0, vx:0, vy:0, vz:0,
+  yaw:0, yawVel:0,
+  pitch:0, roll:0, pitchVel:0, rollVel:0,
+  hoverY:1.15,
+  // 4 corner suspension states (height offsets)
+  corners:[{h:0,v:0},{h:0,v:0},{h:0,v:0},{h:0,v:0}],
+  turretYaw:0, turretPitch:-0.06,
+  recoil:0, recoilVel:0,
+  hull:100, boostCell:100,
+  fireCooldown:0, alive:true,
+  invuln:0,
+  reset(){
+    this.x=0; this.y=groundH(0,0)+this.hoverY; this.z=0;
+    this.vx=this.vy=this.vz=0; this.yaw=0; this.yawVel=0;
+    this.pitch=this.roll=0; this.pitchVel=this.rollVel=0;
+    this.turretYaw=0; this.turretPitch=-0.06;
+    this.recoil=0; this.recoilVel=0;
+    this.hull=100; this.boostCell=100; this.fireCooldown=0;
+    this.alive=true; this.invuln=2;
+    for(const c of this.corners){ c.h=0; c.v=0; }
+  }
+};
+
+const SHELL_MAX = 24;
+const shells = [];
+for(let i=0;i<SHELL_MAX;i++) shells.push({alive:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0,owner:0});
+
+const DRONE_MAX = 26;
+const drones = [];
+for(let i=0;i<DRONE_MAX;i++) drones.push({alive:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,
+  yaw:0, hp:0, maxHp:0, fireT:0, state:0, orbitDir:1, hitFlash:0, bob:0, speed:0, ring:0});
+
+const droneShots = [];
+for(let i=0;i<40;i++) droneShots.push({alive:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0});
+
+/* dynamic rigid debris chunks live in the pool defined in Section 9
+   (dynDebris / spawnDebris / updateDebrisInstances). */
+
+/* ---------------- collision helpers ---------------- */
+function sphereVsCylinder(px,py,pz,pr, cx,cz,cr,cy0,cy1){
+  // closest point on cylinder (vertical axis)
+  let nx=px-cx, nz=pz-cz;
+  const rxz=Math.hypot(nx,nz);
+  const pen = (cr+pr) - rxz;
+  if(pen<=0) return null;
+  const cy=clamp(py, cy0, cy1);
+  const dy=py-cy;
+  const d2 = pen*pen + dy*dy;
+  // side hit if the closest point is on the lateral surface
+  if(rxz>1e-4 && rxz < cr+pr && py>cy0-pr && py<cy1+pr && (rxz>=cr || Math.abs(dy)<cr+pr)){
+    const il=1/Math.max(rxz,1e-4);
+    return {nx:nx*il, ny:0, nz:nz*il, pen:pen};
+  }
+  // cap hit
+  if(py>=cy1 && py<cy1+pr){ return {nx:0,ny:1,nz:0,pen:(cy1+pr)-py}; }
+  if(py<=cy0 && py>cy0-pr){ return {nx:0,ny:-1,nz:0,pen:(cy0-pr)-py}; }
+  if(rxz>1e-4){ const il=1/rxz; return {nx:nx*il,ny:0,nz:nz*il,pen:pen}; }
+  return {nx:1,ny:0,nz:0,pen:pen};
+}
+function sphereVsAABB(px,py,pz,pr, b){
+  const cx=clamp(px,b.x0,b.x1), cy=clamp(py,b.y0,b.y1), cz=clamp(pz,b.z0,b.z1);
+  let dx=px-cx, dy=py-cy, dz=pz-cz;
+  const d2=dx*dx+dy*dy+dz*dz;
+  if(d2 > pr*pr) return null;
+  if(d2>1e-8){
+    const d=Math.sqrt(d2);
+    return {nx:dx/d, ny:dy/d, nz:dz/d, pen:pr-d};
+  }
+  // center inside: push out along smallest axis
+  const exL=px-b.x0, exR=b.x1-px, eB=py-b.y0, eT=b.y1-py, eF=pz-b.z0, eK=b.z1-pz;
+  const m=Math.min(exL,exR,eB,eT,eF,eK);
+  if(m===exL) return {nx:-1,ny:0,nz:0,pen:exL+pr};
+  if(m===exR) return {nx:1,ny:0,nz:0,pen:exR+pr};
+  if(m===eB)  return {nx:0,ny:-1,nz:0,pen:eB+pr};
+  if(m===eT)  return {nx:0,ny:1,nz:0,pen:eT+pr};
+  if(m===eF)  return {nx:0,ny:0,nz:-1,pen:eF+pr};
+  return {nx:0,ny:0,nz:1,pen:eK+pr};
+}
+function groundProbe(x,z){ return groundH(x,z); }
+
+/* ---------------- wave / score state ---------------- */
+const game = {
+  wave:0, score:0, waveDronesLeft:0, waveSpawnT:0, waveState:"intermission",
+  intermissionT:2.5, dronesKilledThisWave:0, dronesTotalThisWave:0,
+  time:0, over:false, started:false
+};
+
+function startWave(n){
+  game.wave=n;
+  game.dronesTotalThisWave = 3 + n*2;
+  game.dronesKilledThisWave = 0;
+  game.waveSpawnT = 0.5;
+  game.waveState = "spawning";
+}
+
+function spawnDrone(){
+  for(const d of drones){
+    if(d.alive) continue;
+    const a=Math.random()*TAU;
+    const dist=ARENA_R*0.75+Math.random()*30;
+    d.alive=true;
+    d.x=Math.cos(a)*dist; d.z=Math.sin(a)*dist;
+    d.y=groundH(d.x,d.z)+5+Math.random()*7;
+    d.vx=d.vy=d.vz=0;
+    d.yaw=Math.atan2(tank.x-d.x, tank.z-d.z);
+    d.maxHp = 26 + game.wave*9;
+    d.hp = d.maxHp;
+    d.fireT = 1.6+Math.random()*2.4;
+    d.state = Math.random()<0.35 ? 1 : 0; // 0 approach, 1 orbit-strafe
+    d.orbitDir = Math.random()<0.5?-1:1;
+    d.hitFlash=0;
+    d.bob = Math.random()*TAU;
+    d.speed = 6.5 + game.wave*0.55 + Math.random()*2.5;
+    d.ring = Math.random()*TAU;
+    return d;
+  }
+  return null;
+}
+
+/* ---------------- gameplay tick (called 4x per STEP) ---------------- */
+function fireShell(owner, x,y,z, dx,dy,dz, speed){
+  for(const s of shells){
+    if(s.alive) continue;
+    s.alive=true; s.owner=owner;
+    s.x=x; s.y=y; s.z=z;
+    s.vx=dx*speed; s.vy=dy*speed; s.vz=dz*speed;
+    s.life=4.2;
+    return true;
+  }
+  return false;
+}
+
+function explodeShell(x,y,z, radius, damage, fromPlayer){
+  emitExplosion(x,y,z, radius*0.42);
+  addPointLight(x,y+1,z, radius*2.6, 1.0,0.62,0.25, 30, 4.0, 7.5);
+  camFx.addPulse(clamp(1.4 - Math.hypot(x-tank.x, z-tank.z)*0.02, 0, 1)*0.7);
+  camFx.addTrauma(clamp(0.5 - Math.hypot(x-tank.x,z-tank.z)*0.008, 0, 0.4));
+  // Debris only when the blast actually hits the arena floor: mid-air bursts
+  // (airbursts, drone intercepts) and elevated impacts get sparks/smoke/splash
+  // instead of conjuring boulders out of thin air.
+  const gh = groundH(x,z);
+  if(y < gh + radius*0.9){
+    spawnDebris(x,y,z, Math.floor(3+radius*0.7), 6.5);
+    emitSplash(x, gh+0.1, z, clamp(radius*0.24, 0.7, 1.6), puddleAt(x,z) > 0.25);
+  }
+  // structural damage to nearby destructibles (pillars / monoliths / ruins)
+  damageStructuresNear(x, z, radius, damage);
+  // splash damage
+  if(fromPlayer){
+    for(const d of drones){
+      if(!d.alive) continue;
+      const dd=Math.hypot(d.x-x, d.y-y, d.z-z);
+      if(dd < radius+1.6){
+        damageDrone(d, damage*(1-dd/(radius+1.6))*0.8 + damage*0.35);
+      }
+    }
+  } else {
+    const dd=Math.hypot(tank.x-x, tank.y-y, tank.z-z);
+    if(dd < radius+1.8 && tank.invuln<=0) damageTank(damage*(1-dd/(radius+1.8)));
+  }
+}
+
+function damageDrone(d, dmg){
+  d.hp -= dmg;
+  d.hitFlash = 1;
+  emitExplosion(d.x, d.y, d.z, 0.35);
+  if(d.hp<=0){
+    d.alive=false;
+    game.score += 100 + game.wave*25;
+    game.dronesKilledThisWave++;
+    emitExplosion(d.x,d.y,d.z, 1.7);
+    addPointLight(d.x,d.y+1,d.z, 34, 1.0,0.6,0.2, 40, 5.0, 5.5);
+    spawnDebris(d.x,d.y,d.z, 7, 8.5);
+    camFx.addPulse(0.5); camFx.addTrauma(0.28);
+    // lingering wreck fire
+    addWreckFire(d.x, groundH(d.x,d.z), d.z);
+  }
+}
+function damageTank(dmg){
+  if(!tank.alive || tank.invuln>0) return;
+  tank.hull -= dmg;
+  tank.invuln = 0.35;
+  camFx.addTrauma(clamp(dmg*0.045, 0.1, 0.6));
+  camFx.addPulse(clamp(dmg*0.03, 0.15, 0.7));
+  emitExplosion(tank.x, tank.y+0.4, tank.z, 0.6);
+  if(tank.hull<=0){
+    tank.hull=0; tank.alive=false;
+    emitExplosion(tank.x,tank.y+0.6,tank.z, 3.2);
+    addPointLight(tank.x,tank.y+2,tank.z, 60, 1.0,0.6,0.2, 60, 6, 3.5);
+    spawnDebris(tank.x,tank.y,tank.z, 12, 10);
+    gameOver();
+  }
+}
+
+/* burning wreckage: periodic fire jets from recent kills */
+const wrecks = [];
+function addWreckFire(x,y,z){
+  wrecks.push({x,y,z,t:0,dur:5+Math.random()*4});
+  if(wrecks.length>10) wrecks.shift();
+}
+function updateWrecks(dt){
+  for(let i=wrecks.length-1;i>=0;i--){
+    const w=wrecks[i];
+    w.t+=dt;
+    if(w.t>w.dur){ wrecks.splice(i,1); continue; }
+    const fade = 1-w.t/w.dur;
+    if(w.dust){
+      // collapsed-structure dust column: gritty tan haze, no fire
+      if(Math.random()<0.75){
+        const sc = w.dust*fade;
+        emitParticle(POOL_SMOKE,
+          w.x+(Math.random()-0.5)*w.dust*1.6, w.y+0.3+Math.random()*w.dust, w.z+(Math.random()-0.5)*w.dust*1.6,
+          (Math.random()-0.5)*1.6, 0.9+Math.random()*1.6, (Math.random()-0.5)*1.6,
+          0.8+Math.random()*1.0, 2.4, 1.2+Math.random()*1.0, 0.4*fade+0.08, 2, particleSeed++);
+      }
+      continue;
+    }
+    if(Math.random()<0.5) emitFireJet(w.x+(Math.random()-0.5), w.y+0.3, w.z+(Math.random()-0.5), fade);
+    if(Math.random()<0.12) addPointLight(w.x,w.y+1.2,w.z, 9, 1.0,0.55,0.18, 5.5*fade, 1.0, 999);
+  }
+}
+
+/* ---------------- destructible structures ----------------
+   pillars / monoliths / ruins carry hp; shell blasts damage them, they shake,
+   scorch, then topple (tilt + sink) into a rubble burst and their collider is
+   removed so the player can finally punch through the arena. */
+const COLLAPSE_DUR = 1.7;
+let structuresDestroyed = 0;
+
+function damageStructure(s, dmg, hx, hz){
+  if(s.state !== 0) return;
+  s.hp -= dmg;
+  s.dmgFlash = 1;
+  // impact knock-shake away from the blast
+  const dx = s.x - hx, dz = s.z - hz;
+  const dl = Math.hypot(dx,dz) || 1;
+  s.shakeX += dx/dl * Math.min(0.35, dmg*0.006);
+  s.shakeZ += dz/dl * Math.min(0.35, dmg*0.006);
+  if(s.hp <= 0) collapseStructure(s);
+}
+
+function collapseStructure(s){
+  s.state = 1;
+  s.collapseT = 0;
+  structuresDestroyed++;
+  game.score += s.kind===0 ? 150 : (s.kind===1 ? 250 : (s.kind===3 ? 400 : 120));
+  // random topple axis perpendicular-ish to nothing in particular
+  const a = Math.random()*TAU;
+  s.tiltAxis[0] = Math.cos(a); s.tiltAxis[1] = Math.sin(a);
+  s.tilt = 0;
+  // kill the collider immediately so gameplay opens up
+  if(s.kind===2 || s.kind===3){ if(s.bi>=0 && s.bi<COLLIDERS.aabbs.length) COLLIDERS.aabbs[s.bi].dead = true; }
+  else { if(s.ci>=0 && s.ci<COLLIDERS.cylinders.length) COLLIDERS.cylinders[s.ci].dead = true; }
+  // rubble burst along the body
+  const burstY = s.y + (s.kind===2 ? s.h*0.5 : (s.kind===3 ? s.h*0.55 : s.h*0.45));
+  spawnDebris(s.x, burstY, s.z, s.kind===1 ? 14 : (s.kind===3 ? 20 : 10), s.kind===3 ? 9.5 : 7.5);
+  emitExplosion(s.x, burstY*0.7, s.z, s.kind===3 ? 2.2 : (s.kind===1 ? 1.5 : 1.1));
+  addPointLight(s.x, burstY*0.6, s.z, s.kind===3 ? 44 : 26, 0.9,0.6,0.3, 22, 4.0, 6.0);
+  camFx.addPulse(clamp(1.2 - Math.hypot(s.x-tank.x, s.z-tank.z)*0.015, 0, 1)*0.6);
+  camFx.addTrauma(clamp(0.55 - Math.hypot(s.x-tank.x, s.z-tank.z)*0.008, 0, 0.45));
+  // lingering dust wrecks that keep puffing after the topple
+  addWreckDust(s.x, groundH(s.x,s.z), s.z, s.kind===3 ? 3.4 : (s.kind===1 ? 2.6 : 1.8));
+}
+
+function updateStructureList(list, dt, dustRate, dustScale){
+  for(const s of list){
+    if(s.dmgFlash > 0) s.dmgFlash = Math.max(0, s.dmgFlash - dt*4);
+    if(s.shakeX || s.shakeZ){
+      s.shakeX *= (1 - 6*dt); s.shakeZ *= (1 - 6*dt);
+      if(Math.abs(s.shakeX)<0.002) s.shakeX=0;
+      if(Math.abs(s.shakeZ)<0.002) s.shakeZ=0;
+    }
+    if(s.state < 1) continue;
+    s.collapseT += dt; // keeps running in state 2 so the sink completes
+    const dur = collapseDur(s);
+    const t = clamp(s.collapseT / dur, 0, 1);
+    // accelerate the topple
+    s.tilt = t*t * (s.kind===2 ? 1.5 : (s.kind===3 ? 1.15 : 1.35));
+    if(t >= 1 && s.state === 1) s.state = 2;
+    if(s.state === 1 && Math.random() < dt*dustRate){
+      const rr = s.s * dustScale;
+      emitParticle(POOL_SMOKE,
+        s.x + (Math.random()-0.5)*rr*2, groundH(s.x,s.z)+0.4+Math.random()*1.6, s.z + (Math.random()-0.5)*rr*2,
+        (Math.random()-0.5)*2.2, 0.8+Math.random()*1.4, (Math.random()-0.5)*2.2,
+        0.9+Math.random()*1.1, 2.4, 1.1+Math.random()*0.9, 0.42, 2, particleSeed++);
+    }
+  }
+}
+function updateStructures(dt){
+  updateStructureList(pillarList, dt, 14, 1.6);
+  updateStructureList(monolithList, dt, 16, 2.2);
+  updateStructureList(ruinList, dt, 12, 1.4);
+  updateStructureList(buildingList, dt, 18, 2.8);
+}
+
+/* splash: water/mud kicked up when a shell hits wet ground */
+function emitSplash(x, y, z, scale, wet){
+  const n = Math.floor((wet ? 26 : 12) * scale);
+  for(let i=0;i<n;i++){
+    const a = Math.random()*TAU;
+    const sp = (2.5+Math.random()*7) * (wet?1.15:0.8) * scale;
+    const up = 4.5 + Math.random()*7.5*scale;
+    emitParticle(POOL_SMOKE, x+(Math.random()-0.5)*0.6, y+0.15, z+(Math.random()-0.5)*0.6,
+      Math.cos(a)*sp, up, Math.sin(a)*sp,
+      0.16+Math.random()*0.3, -0.05, 0.55+Math.random()*0.5,
+      wet ? 0.85 : 0.5, 4, particleSeed++);
+  }
+  // low mist sheet
+  const nm = Math.floor(7*scale);
+  for(let i=0;i<nm;i++){
+    const a = Math.random()*TAU;
+    emitParticle(POOL_SMOKE, x, y+0.3, z,
+      Math.cos(a)*(1+Math.random()*2.5), 0.6+Math.random()*0.9, Math.sin(a)*(1+Math.random()*2.5),
+      0.9+Math.random()*1.2*scale, 2.8, 0.8+Math.random()*0.6, wet?0.34:0.2, 2, particleSeed++);
+  }
+  if(wet){
+    addPointLight(x, y+0.8, z, 12, 0.45,0.6,0.75, 6.0, 2.0, 8.0);
+  }
+}
+
+/* JS-side puddle probe mirroring floorFn's mask so splashes land where the
+   shader actually shows water. Floor UVs are (x/26, z/26) with REPEAT wrap,
+   and the noise lattice is periodic (period = 2 units), so any offset works. */
+function puddleAt(x, z){
+  const u = x/26, v = z/26;
+  const pm = fbm(u*2+50, v*2+20, 2, 3, 157);
+  return smoothstep(0.58, 0.66, pm);
+}
+
+/* lingering dust column from a collapsed structure */
+function addWreckDust(x,y,z, scale){
+  wrecks.push({x,y,z,t:0,dur:4+Math.random()*3,dust:scale});
+  if(wrecks.length>14) wrecks.shift();
+}
+
+/* blast -> structural damage: every standing structure whose footprint comes
+   within radius+margin of the blast takes scaled damage */
+function damageStructuresNear(x, z, radius, damage){
+  const reach = radius + 3.2;
+  for(const s of pillarList){
+    if(s.state !== 0) continue;
+    const rr = s.s*1.1 + reach;
+    const dx = s.x-x, dz = s.z-z;
+    if(dx*dx + dz*dz < rr*rr){
+      const d = Math.sqrt(dx*dx+dz*dz);
+      damageStructure(s, damage * (1.15 - 0.55*clamp(d/rr,0,1)), x, z);
+    }
+  }
+  for(const s of monolithList){
+    if(s.state !== 0) continue;
+    const rr = s.s*1.4 + reach;
+    const dx = s.x-x, dz = s.z-z;
+    if(dx*dx + dz*dz < rr*rr){
+      const d = Math.sqrt(dx*dx+dz*dz);
+      damageStructure(s, damage * (1.1 - 0.5*clamp(d/rr,0,1)), x, z);
+    }
+  }
+  for(const s of ruinList){
+    if(s.state !== 0) continue;
+    const rr = Math.max(s.w, s.t)*0.6 + reach;
+    const dx = s.x-x, dz = s.z-z;
+    if(dx*dx + dz*dz < rr*rr){
+      const d = Math.sqrt(dx*dx+dz*dz);
+      damageStructure(s, damage * (1.05 - 0.5*clamp(d/rr,0,1)), x, z);
+    }
+  }
+  for(const s of buildingList){
+    if(s.state !== 0) continue;
+    const rr = Math.max(s.w, s.d)*0.6 + reach;
+    const dx = s.x-x, dz = s.z-z;
+    if(dx*dx + dz*dz < rr*rr){
+      const d = Math.sqrt(dx*dx+dz*dz);
+      damageStructure(s, damage * (1.0 - 0.45*clamp(d/rr,0,1)), x, z);
+    }
+  }
+}
+
+function physicsTick(){
+  const sub = H;
+  for(let s=0;s<SUBSTEPS;s++) physicsSubstep(sub);
+}
+
+function physicsSubstep(h){
+  game.time += h;
+  if(!tank.alive) return;
+
+  /* --- player: yaw / throttle / strafe --- */
+  const yawAccel = input.turn * 3.4;
+  tank.yawVel += yawAccel*h;
+  tank.yawVel *= (1 - 4.2*h);
+  tank.yaw += tank.yawVel*h;
+
+  const fx=Math.sin(tank.yaw), fz=Math.cos(tank.yaw);
+  const rx=Math.cos(tank.yaw), rz=-Math.sin(tank.yaw);
+  let thrust = input.fwd * 26;
+  if(input.boost && tank.boostCell>1 && input.fwd>0){
+    thrust *= 2.1;
+    tank.boostCell = Math.max(0, tank.boostCell - 34*h);
+  } else {
+    tank.boostCell = Math.min(100, tank.boostCell + 13*h);
+  }
+  tank.vx += (fx*thrust + rx*input.strafe*17)*h;
+  tank.vz += (fz*thrust + rz*input.strafe*17)*h;
+
+  /* --- hover suspension: 4 corner spring-dampers over terrain --- */
+  const cx2 = 1.35, cz2 = 1.6; // corner offsets in local frame
+  const cornerLocal = [[-cx2,cz2],[cx2,cz2],[-cx2,-cz2],[cx2,-cz2]];
+  let avgTarget=0;
+  const targets=[0,0,0,0];
+  for(let i=0;i<4;i++){
+    const lx=cornerLocal[i][0], lz=cornerLocal[i][1];
+    const wx = tank.x + rx*lx + fx*lz;
+    const wz = tank.z + rz*lx + fz*lz;
+    targets[i] = groundProbe(wx,wz) + tank.hoverY;
+    avgTarget += targets[i]*0.25;
+  }
+  // vertical spring-damper toward mean hover height
+  tank.vy += ((avgTarget - tank.y)*46 - tank.vy*8.2)*h;
+  tank.y += tank.vy*h;
+  // per-corner compression (visual + dust intensity), relative to body
+  for(let i=0;i<4;i++){
+    const c = tank.corners[i];
+    const targetComp = targets[i] - tank.y;
+    c.v += ((targetComp - c.h)*60 - c.v*11)*h;
+    c.h += c.v*h;
+  }
+  // pitch/roll targets from terrain height differences across the chassis
+  const targetPitch = clamp(((targets[0]+targets[1])-(targets[2]+targets[3]))/(4*cz2)*0.85, -0.32, 0.32);
+  const targetRoll  = clamp(((targets[1]+targets[3])-(targets[0]+targets[2]))/(4*cx2)*0.85, -0.32, 0.32);
+  tank.pitchVel += ((targetPitch-tank.pitch)*52 - tank.pitchVel*9.5)*h;
+  tank.rollVel  += ((targetRoll -tank.roll )*52 - tank.rollVel*9.5)*h;
+  tank.pitch += tank.pitchVel*h;
+  tank.roll  += tank.rollVel*h;
+  // thruster pitch dip under acceleration
+  tank.pitch += (-input.fwd*0.05 - tank.pitch)*1.8*h;
+
+  /* --- horizontal drag + integrate --- */
+  const drag = 1 - 1.35*h;
+  tank.vx*=drag; tank.vz*=drag;
+  // clamp speed
+  const sp=Math.hypot(tank.vx,tank.vz);
+  const maxSp = input.boost && tank.boostCell>0 ? 34 : 19;
+  if(sp>maxSp){ tank.vx*=maxSp/sp; tank.vz*=maxSp/sp; }
+  tank.x += tank.vx*h;
+  tank.z += tank.vz*h;
+
+  /* --- arena boundary: soft push --- */
+  const rd=Math.hypot(tank.x,tank.z);
+  if(rd>ARENA_R+14){
+    const nx=tank.x/rd, nz=tank.z/rd;
+    tank.x = nx*(ARENA_R+14); tank.z = nz*(ARENA_R+14);
+    const vn = tank.vx*nx + tank.vz*nz;
+    if(vn>0){ tank.vx-=vn*nx*1.6; tank.vz-=vn*nz*1.6; }
+  }
+
+  /* --- tank vs static colliders (sphere r=2.3) --- */
+  for(const c of COLLIDERS.cylinders){
+    if(c.dead) continue; // destroyed structures no longer block
+    const hit = sphereVsCylinder(tank.x, tank.y, tank.z, 2.3, c.x, c.z, c.r, -1, c.h);
+    if(hit){
+      tank.x += hit.nx*hit.pen; tank.z += hit.nz*hit.pen;
+      const vn = tank.vx*hit.nx + tank.vz*hit.nz;
+      if(vn<0){
+        tank.vx -= vn*hit.nx*1.5; tank.vz -= vn*hit.nz*1.5;
+        if(-vn>7){ camFx.addTrauma(0.25); damageTank(-vn*1.1); emitExplosion(tank.x+hit.nx*-2, tank.y, tank.z+hit.nz*-2, 0.5); }
+      }
+    }
+  }
+  for(const b of COLLIDERS.aabbs){
+    if(b.dead) continue;
+    const hit = sphereVsAABB(tank.x, tank.y, tank.z, 2.3, b);
+    if(hit){
+      tank.x += hit.nx*hit.pen; tank.z += hit.nz*hit.pen;
+      const vn = tank.vx*hit.nx + tank.vz*hit.nz;
+      if(vn<0){ tank.vx -= vn*hit.nx*1.5; tank.vz -= vn*hit.nz*1.5; }
+    }
+  }
+
+  /* --- turret: mouse aim (yaw/pitch toward aim point) --- */
+  const aim = computeAimPoint();
+  if(aim){
+    let dyaw = Math.atan2(aim.x-tank.x, aim.z-tank.z) - tank.yaw;
+    while(dyaw> Math.PI) dyaw-=TAU;
+    while(dyaw<-Math.PI) dyaw+=TAU;
+    tank.turretYaw += (dyaw - tank.turretYaw)*Math.min(1, 9*h);
+    const distA = Math.hypot(aim.x-tank.x, aim.z-tank.z);
+    const tp = Math.atan2(aim.y - (tank.y+1.6), distA);
+    tank.turretPitch += (clamp(tp,-0.5,0.42) - tank.turretPitch)*Math.min(1, 9*h);
+  }
+
+  /* --- recoil spring --- */
+  tank.recoilVel += (-tank.recoil*120 - tank.recoilVel*14)*h;
+  tank.recoil += tank.recoilVel*h;
+
+  /* --- fire --- */
+  tank.fireCooldown -= h;
+  tank.invuln -= h;
+  if(input.fire && tank.fireCooldown<=0){
+    tank.fireCooldown = 0.42;
+    const ty=tank.turretYaw+tank.yaw, tp=tank.turretPitch;
+    const dx=Math.sin(ty)*Math.cos(tp), dz=Math.cos(ty)*Math.cos(tp), dy=Math.sin(tp);
+    const mx = tank.x + dx*3.4 - Math.sin(tank.yaw)*0 , my = tank.y+1.75, mz = tank.z + dz*3.4;
+    if(fireShell(1, mx,my,mz, dx,dy,dz, 62)){
+      tank.recoilVel -= 3.2;
+      tank.yawVel -= 0; // tiny stability kick omitted
+      emitMuzzle(mx,my,mz, dx,dy,dz);
+      addPointLight(mx,my,mz, 14, 1.0,0.75,0.35, 16, 4.5, 9.0);
+      camFx.addTrauma(0.1);
+    }
+  }
+
+  /* --- shells: gravity + drag + collisions --- */
+  for(const s of shells){
+    if(!s.alive) continue;
+    s.life -= h;
+    if(s.life<=0){ s.alive=false; continue; }
+    s.vy -= 16*h;                    // gravity
+    const sd = 1-0.12*h;             // drag
+    s.vx*=sd; s.vy*=sd; s.vz*=sd;
+    s.x += s.vx*h; s.y += s.vy*h; s.z += s.vz*h;
+    // ground
+    if(s.y <= groundH(s.x,s.z)+0.15){
+      s.alive=false;
+      explodeShell(s.x, groundH(s.x,s.z)+0.3, s.z, 5.2, 34, s.owner===1);
+      continue;
+    }
+    // pillars/monoliths/ruins
+    let hitStatic=false, hitStruct=null;
+    for(const c of COLLIDERS.cylinders){
+      if(c.dead) continue;
+      const hit = sphereVsCylinder(s.x,s.y,s.z, 0.22, c.x,c.z,c.r, -1, c.h);
+      if(hit){ hitStatic=true; hitStruct=c.struct||null; break; }
+    }
+    if(!hitStatic) for(const b of COLLIDERS.aabbs){
+      if(b.dead) continue;
+      if(sphereVsAABB(s.x,s.y,s.z,0.22,b)){ hitStatic=true; hitStruct=b.struct||null; break; }
+    }
+    if(hitStatic){
+      s.alive=false;
+      explodeShell(s.x,s.y,s.z, 4.2, 26, s.owner===1);
+      // direct hit: hammer the struck structure for satisfying collapse
+      if(hitStruct && hitStruct.state===0) damageStructure(hitStruct, 34, s.x, s.z);
+      continue;
+    }
+    // drones (sphere)
+    if(s.owner===1){
+      for(const d of drones){
+        if(!d.alive) continue;
+        const dd=Math.hypot(d.x-s.x, d.y-s.y, d.z-s.z);
+        if(dd < 1.5){
+          s.alive=false;
+          damageDrone(d, 30);
+          explodeShell(s.x,s.y,s.z, 3.4, 20, true);
+          break;
+        }
+      }
+    } else {
+      // drone shot vs tank
+      const dd=Math.hypot(tank.x-s.x, tank.y+0.8-s.y, tank.z-s.z);
+      if(dd < 2.4){
+        s.alive=false;
+        damageTank(9);
+        emitExplosion(s.x,s.y,s.z, 0.7);
+      }
+    }
+    // arena bounds
+    if(Math.hypot(s.x,s.z)>ARENA_R+60 || s.y>90){ s.alive=false; }
+  }
+
+  /* --- drones --- */
+  let aliveCount=0;
+  for(const d of drones){
+    if(!d.alive) continue;
+    aliveCount++;
+    d.bob += h*2.2;
+    d.ring += h*3.1;
+    d.hitFlash = Math.max(0, d.hitFlash - h*5);
+    const dx=tank.x-d.x, dz=tank.z-d.z;
+    const dist=Math.hypot(dx,dz);
+    const want = d.state===1 ? 26 : 17;
+    // steering: approach/orbit
+    let tx_, tz_;
+    if(dist>want+3){ tx_=dx/dist; tz_=dz/dist; }
+    else if(dist<want-3){ tx_=-dx/dist; tz_=-dz/dist; }
+    else { tx_=-dz/dist*d.orbitDir; tz_=dx/dist*d.orbitDir; }
+    // separation from other drones
+    for(const o of drones){
+      if(o===d||!o.alive) continue;
+      const sx=d.x-o.x, sz=d.z-o.z;
+      const sd2=sx*sx+sz*sz;
+      if(sd2<25 && sd2>1e-4){ const sdi=1/Math.sqrt(sd2); tx_+=sx*sdi*0.8; tz_+=sz*sdi*0.8; }
+    }
+    // avoid pillars crudely
+    for(const c of COLLIDERS.cylinders){
+      const px=d.x-c.x, pz=d.z-c.z;
+      const pd=Math.hypot(px,pz);
+      if(pd < c.r+4.5 && pd>1e-3){
+        tx_ += px/pd*1.8; tz_ += pz/pd*1.8;
+      }
+    }
+    const tl=Math.hypot(tx_,tz_)||1;
+    tx_/=tl; tz_/=tl;
+    d.vx += (tx_*d.speed - d.vx)*1.6*h;
+    d.vz += (tz_*d.speed - d.vz)*1.6*h;
+    // hover altitude follows terrain + bob
+    const targetY = groundH(d.x,d.z) + 4.5 + Math.sin(d.bob)*0.8;
+    d.vy += ((targetY-d.y)*7 - d.vy*4)*h;
+    d.x += d.vx*h; d.y += d.vy*h; d.z += d.vz*h;
+    d.yaw = Math.atan2(dx,dz);
+    // stay in arena
+    const dd=Math.hypot(d.x,d.z);
+    if(dd>ARENA_R+20){ d.x*=(ARENA_R+20)/dd; d.z*=(ARENA_R+20)/dd; }
+    // fire at player
+    d.fireT -= h;
+    if(d.fireT<=0 && dist<60 && tank.alive){
+      d.fireT = clamp(3.2 - game.wave*0.14, 1.1, 3.2) + Math.random()*1.4;
+      const sy = d.y - (tank.y+1.0);
+      const horiz = Math.max(dist,1);
+      const spd = 30;
+      // lead slightly
+      const lx=tank.x+tank.vx*horiz/spd*0.5 - d.x;
+      const lz=tank.z+tank.vz*horiz/spd*0.5 - d.z;
+      const ll=Math.hypot(lx,sy,lz)||1;
+      for(const s of droneShots){
+        if(s.alive) continue;
+        s.alive=true; s.owner=2;
+        s.x=d.x; s.y=d.y-0.2; s.z=d.z;
+        s.vx=lx/ll*spd; s.vy=sy/ll*spd+2; s.vz=lz/ll*spd;
+        s.life=3.4;
+        break;
+      }
+    }
+    // ram damage
+    if(dist<3.2 && tank.invuln<=0){
+      damageTank(12);
+      d.vx -= dx/dist*14; d.vz -= dz/dist*14;
+      damageDrone(d, 18);
+    }
+  }
+
+  /* --- drone shots --- */
+  for(const s of droneShots){
+    if(!s.alive) continue;
+    s.life -= h;
+    if(s.life<=0){ s.alive=false; continue; }
+    s.vy -= 6*h;
+    s.x+=s.vx*h; s.y+=s.vy*h; s.z+=s.vz*h;
+    if(s.y<=groundH(s.x,s.z)+0.1){
+      s.alive=false;
+      emitExplosion(s.x, groundH(s.x,s.z)+0.2, s.z, 0.5);
+    }
+    if(tank.alive){
+      const dd=Math.hypot(tank.x-s.x, tank.y+0.8-s.y, tank.z-s.z);
+      if(dd<2.2){ s.alive=false; damageTank(8); emitExplosion(s.x,s.y,s.z,0.6); }
+    }
+  }
+
+  /* --- dynamic debris rigid bodies (bounce, spin, friction) --- */
+  for(const d of dynDebris){
+    if(!d.alive) continue;
+    d.life -= h;
+    if(d.life<=0){ d.alive=false; continue; }
+    d.vy -= 24*h;
+    d.x+=d.vx*h; d.y+=d.vy*h; d.z+=d.vz*h;
+    const gh = groundH(d.x,d.z)+d.s*0.4;
+    if(d.y < gh){
+      d.y = gh;
+      if(Math.abs(d.vy)>1.2){
+        d.vy = -d.vy*0.42;           // restitution
+        d.vx *= 0.72; d.vz *= 0.72;  // friction
+        d.wx*=0.7; d.wy*=0.7; d.wz*=0.7;
+      } else { d.vy=0; d.vx*=0.9; d.vz*=0.9; d.wx*=0.85; d.wy*=0.85; d.wz*=0.85; }
+    }
+    // pillar bounce (sampled subset for cost)
+    for(let ci=0; ci<COLLIDERS.cylinders.length; ci+=3){
+      const c = COLLIDERS.cylinders[ci];
+      const hit = sphereVsCylinder(d.x,d.y,d.z, d.s*0.5, c.x,c.z,c.r, -1, c.h);
+      if(hit){
+        d.x += hit.nx*hit.pen; d.z += hit.nz*hit.pen;
+        const vn=d.vx*hit.nx+d.vz*hit.nz;
+        if(vn<0){ d.vx-=vn*hit.nx*1.5; d.vz-=vn*hit.nz*1.5; d.wx+=hit.nz*3; d.wz-=hit.nx*3; }
+      }
+    }
+    d.rx += d.wx*h; d.ry += d.wy*h; d.rz += d.wz*h;
+  }
+
+  /* --- wave management (per substep, cheap) --- */
+  if(game.waveState==="spawning"){
+    game.waveSpawnT -= h;
+    if(game.waveSpawnT<=0 && game.dronesKilledThisWave+countAliveDrones() < game.dronesTotalThisWave){
+      spawnDrone();
+      game.waveSpawnT = clamp(1.6 - game.wave*0.08, 0.5, 1.6);
+    }
+    if(game.dronesKilledThisWave >= game.dronesTotalThisWave && countAliveDrones()===0){
+      game.waveState="intermission";
+      game.intermissionT = 4.0;
+      tank.hull = Math.min(100, tank.hull+18);
+      game.score += 250*game.wave;
+    }
+  } else {
+    game.intermissionT -= h;
+    if(game.intermissionT<=0) startWave(game.wave+1);
+  }
+}
+
+function countAliveDrones(){
+  let n=0; for(const d of drones) if(d.alive) n++;
+  return n;
+}
+
+/* ---------------- aim point: camera ray through crosshair -> terrain ----------------
+   (camEye / camTarget are declared in Section 12's camera state.) */
+function computeAimPoint(){
+  // march the view ray from camera through screen center until below terrain
+  const dir = aimRayDir;
+  let px=camEye[0], py=camEye[1], pz=camEye[2];
+  const stepLen=3.5;
+  for(let i=0;i<90;i++){
+    px+=dir[0]*stepLen; py+=dir[1]*stepLen; pz+=dir[2]*stepLen;
+    if(py <= groundH(px,pz)+0.1) {
+      // refine
+      let lo=0, hi=1;
+      for(let k=0;k<6;k++){
+        const mid=(lo+hi)/2;
+        const mx=px-dir[0]*stepLen*(1-mid), my=py-dir[1]*stepLen*(1-mid), mz=pz-dir[2]*stepLen*(1-mid);
+        if(my <= groundH(mx,mz)+0.1) hi=mid; else lo=mid;
+      }
+      const t=(lo+hi)/2;
+      return { x:px-dir[0]*stepLen*(1-t), y:groundH(px,pz)+0.2, z:pz-dir[2]*stepLen*(1-t) };
+    }
+    if(py>120) break;
+  }
+  // pointing at sky: use far plane point on terrain ring
+  const dl=Math.hypot(dir[0],dir[2])||1;
+  const tx=camEye[0]+dir[0]/dl*120, tz=camEye[2]+dir[2]/dl*120;
+  return { x:tx, y:groundH(tx,tz), z:tz };
+}
+const aimRayDir = [0,0,1];
+function updateAimRay(){
+  // camera basis
+  const fx=camTarget[0]-camEye[0], fy=camTarget[1]-camEye[1], fz=camTarget[2]-camEye[2];
+  const fl=Math.hypot(fx,fy,fz)||1;
+  const fwd=[fx/fl,fy/fl,fz/fl];
+  const up=[0,1,0];
+  let rgt=[fwd[1]*up[2]-fwd[2]*up[1], fwd[2]*up[0]-fwd[0]*up[2], fwd[0]*up[1]-fwd[1]*up[0]];
+  const rl=Math.hypot(rgt[0],rgt[1],rgt[2])||1; rgt=[rgt[0]/rl,rgt[1]/rl,rgt[2]/rl];
+  const upv=[rgt[1]*fwd[2]-rgt[2]*fwd[1], rgt[2]*fwd[0]-rgt[0]*fwd[2], rgt[0]*fwd[1]-rgt[1]*fwd[0]];
+  const fovScale=Math.tan(0.5*62*Math.PI/180);
+  const aspect = canvas.width/Math.max(1,canvas.height);
+  // crosshair sits at screen center; mouse drives camera orbit, not the ray
+  const sx=0, sy=0;
+  aimRayDir[0]=fwd[0]+rgt[0]*sx*fovScale*aspect+upv[0]*sy*fovScale;
+  aimRayDir[1]=fwd[1]+rgt[1]*sx*fovScale*aspect+upv[1]*sy*fovScale;
+  aimRayDir[2]=fwd[2]+rgt[2]*sx*fovScale*aspect+upv[2]*sy*fovScale;
+  const il=1/(Math.hypot(aimRayDir[0],aimRayDir[1],aimRayDir[2])||1);
+  aimRayDir[0]*=il; aimRayDir[1]*=il; aimRayDir[2]*=il;
+}
+/* =========================================================================
+   SECTION 12 --RENDER PIPELINE + MAIN LOOP + INPUT + HUD
+   ========================================================================= */
+
+let canvasW=2, canvasH=2;
+const proj = m4_identity(), view = m4_identity(), vp = m4_identity();
+const invVP = m4_identity(), lightView = m4_identity(), lightProj = m4_identity();
+const lightVP = m4_identity();
+
+// lighting constants
+// direction TOWARD the light (shading convention: L = normalize(toLight))
+const LIGHT_DIR = (()=>{ const v=[-0.42,1.0,-0.30]; const l=Math.hypot(v[0],v[1],v[2]); return [v[0]/l,v[1]/l,v[2]/l]; })();
+// vibrancy pass: brighter key, teal-tinted sky ambient, warm-violet ground
+// bounce and a deeper blue fog so the storm reads colorful instead of flat.
+const LIGHT_COL = [1.95, 1.80, 2.15];
+const AMBIENT_SKY = [0.42, 0.50, 0.68];
+const AMBIENT_GROUND = [0.20, 0.16, 0.24];
+const FOG_COLOR = [0.13, 0.15, 0.23];
+const FOG_DENSITY = 0.0052;
+let lightDirNow = LIGHT_DIR.slice();
+let flashAmt = 0;
+
+// camera state
+const cam = { yaw:Math.PI, pitch:0.40, dist:17 };
+const camEye=[0,10,-18], camTarget=[0,2,0], camFwd=[0,0,1], camRgt=[1,0,0], camUp=[0,1,0];
+let camRoll=0;
+
+/* ---------------- renderables: mesh + instance buffer pairs ---------------- */
+// Each renderable owns a VAO containing BOTH the mesh buffers and its own
+// instance buffer, so any pass can draw it without VAO juggling.
+const RENDERABLES = [];
+function makeRenderable(mesh, ib){
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  // mesh buffers (copy from the mesh's own VAO layout: 3x vec3 + vec2)
+  const vb = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh._data, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);
+  // instance buffer
+  gl.bindBuffer(gl.ARRAY_BUFFER, ib.buf);
+  const stride=21*4;
+  for(let i=0;i<4;i++){
+    gl.enableVertexAttribArray(3+i);
+    gl.vertexAttribPointer(3+i,4,gl.FLOAT,false,stride,i*16);
+    gl.vertexAttribDivisor(3+i,1);
+  }
+  gl.enableVertexAttribArray(7);
+  gl.vertexAttribPointer(7,1,gl.FLOAT,false,stride,64);
+  gl.vertexAttribDivisor(7,1);
+  gl.enableVertexAttribArray(IB_STATE_LOC);
+  gl.vertexAttribPointer(IB_STATE_LOC,4,gl.FLOAT,false,stride,68);
+  gl.vertexAttribDivisor(IB_STATE_LOC,1);
+  const ibuf = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh._indices, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  const r = { vao, mesh, ib, used:0, indexCount:mesh.indexCount, tris:mesh.tris };
+  RENDERABLES.push(r);
+  return r;
+}
+
+const tmpM = new Float32Array(16), tmpM2 = new Float32Array(16);
+const tmpV = new Float32Array(16);
+
+function resize(){
+  const dpr = Math.min(window.devicePixelRatio||1, 1.75);
+  const w = Math.max(2, Math.floor(window.innerWidth*dpr));
+  const h = Math.max(2, Math.floor(window.innerHeight*dpr));
+  if(w===canvasW && h===canvasH) return;
+  canvasW=canvas.width=w; canvasH=canvas.height=h;
+  buildTargets(w,h);
+}
+window.addEventListener("resize", resize);
+
+/* ---------------- uniform helpers ---------------- */
+function bindTexture(u, tex, unit){
+  gl.activeTexture(gl.TEXTURE0+unit);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(u, unit);
+}
+
+const pointPosArray = new Float32Array(MAX_POINTS*4);
+const pointColArray = new Float32Array(MAX_POINTS*4);
+let pointCountNow = 0;
+function packPointLights(){
+  pointCountNow = 0;
+  for(const L of pointLights){
+    if(L.int<=0.01) continue;
+    if(pointCountNow>=MAX_POINTS) break;
+    const o=pointCountNow*4;
+    pointPosArray[o]=L.x; pointPosArray[o+1]=L.y; pointPosArray[o+2]=L.z; pointPosArray[o+3]=L.r;
+    pointColArray[o]=L.cr; pointColArray[o+1]=L.cg; pointColArray[o+2]=L.cb; pointColArray[o+3]=L.int;
+    pointCountNow++;
+  }
+}
+
+function setPBRCommonUniforms(useReflection){
+  const P = PROG_PBR;
+  gl.useProgram(P.prog);
+  gl.uniformMatrix4fv(P.u.uProj, false, proj);
+  gl.uniformMatrix4fv(P.u.uView, false, view);
+  gl.uniform3fv(P.u.uCamPos, camEye);
+  gl.uniform3fv(P.u.uLightDir, lightDirNow);
+  gl.uniform3fv(P.u.uLightColor, LIGHT_COL);
+  gl.uniform3fv(P.u.uAmbientSky, AMBIENT_SKY);
+  gl.uniform3fv(P.u.uAmbientGround, AMBIENT_GROUND);
+  gl.uniform1f(P.u.uFlash, flashAmt);
+  gl.uniform1f(P.u.uTime, game.time);
+  gl.uniform3fv(P.u.uFogColor, FOG_COLOR);
+  gl.uniform1f(P.u.uFogDensity, FOG_DENSITY);
+  gl.uniformMatrix4fv(P.u.uLightViewProj, false, lightVP);
+  gl.uniform2f(P.u.uShadowTexel, 1/SHADOW_SIZE, 1/SHADOW_SIZE);
+  gl.uniform1f(P.u.uShadowBias, 0.55);
+  bindTexture(P.u.uShadowMap, RT.shadowDepth, 6);
+  gl.uniform1i(P.u.uPointCount, pointCountNow);
+  if(pointCountNow>0){
+    gl.uniform4fv(P.u.uPointPos, pointPosArray);
+    gl.uniform4fv(P.u.uPointCol, pointColArray);
+  }
+  gl.uniform1i(P.u.uUseReflection, useReflection?1:0);
+  if(useReflection){
+    bindTexture(P.u.uReflMap, RT.reflColor, 5);
+    gl.uniform2f(P.u.uScreenSize, canvasW, canvasH);
+    bindTexture(P.u.uRippleMap, TEX_RIPPLE, 7);
+  } else {
+    // reflection pass renders INTO reflColor: unbind it here or SwiftShader
+    // flags a framebuffer/texture feedback loop
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.uniform1i(P.u.uReflMap, 5);
+  }
+}
+function setMaterial(r, texSet, rough, metal, nStrength, tint, emissive, uvScale, facade){
+  const P = PROG_PBR;
+  gl.uniform1f(P.u.uRoughness, rough);
+  gl.uniform1f(P.u.uMetallic, metal);
+  gl.uniform1f(P.u.uNormalStrength, nStrength);
+  gl.uniform3fv(P.u.uTint, tint);
+  gl.uniform3fv(P.u.uEmissive, emissive||ZERO3);
+  gl.uniform1f(P.u.uUVScale, uvScale);
+  gl.uniform1f(P.u.uFacade, facade ? 1 : 0);
+  gl.uniform1f(P.u.uFacadeGlow, facade ? 2.1 : 0);
+  bindTexture(P.u.uAlbedoMap, texSet.albedo, 0);
+  bindTexture(P.u.uNormalMap, texSet.normal, 1);
+  bindTexture(P.u.uORMMap, texSet.orm, 2);
+}
+const ZERO3 = new Float32Array(3);
+const WHITE3 = new Float32Array([1,1,1]);
+
+let liveTriangleDraws = 0;
+let hudTriCache = 0;
+let countLiveTris = true; // disabled during shadow/reflection passes
+function drawRenderable(r, texSet, rough, metal, nStrength, tint, emissive, uvScale, facade){
+  if(r.used<=0) return;
+  setMaterial(r, texSet, rough, metal, nStrength, tint, emissive, uvScale, facade);
+  gl.bindVertexArray(r.vao);
+  gl.drawElementsInstanced(gl.TRIANGLES, r.indexCount, gl.UNSIGNED_INT, 0, r.used);
+  if(countLiveTris) liveTriangleDraws += r.tris * r.used;
+}
+
+/* ---------------- scene passes ---------------- */
+function drawOpaqueScene(useReflection){
+  setPBRCommonUniforms(useReflection);
+  // floor
+  if(useReflection) drawRenderable(R_FLOOR, TEX_FLOOR, 1, 0, 1.0, WHITE3, null, 1);
+  // scenery
+  drawRenderable(R_PILLARS,   TEX_BASALT,   1.0,  0, 0.75, [0.92,0.95,1.0], null, 0.16);
+  drawRenderable(R_MONOLITHS, TEX_BASALT,   1.0,  0, 0.80, [0.85,0.87,0.95], null, 0.11);
+  drawRenderable(R_RUINS,     TEX_BASALT,   1.05, 0, 0.70, [0.80,0.82,0.88], null, 0.30);
+  drawRenderable(R_BUILDINGS, TEX_FACADE,   0.8,  0.15, 0.55, [0.98,0.99,1.05], null, 1, true);
+  drawRenderable(R_RUBBLE,    TEX_BASALT,   1.0,  0, 0.75, [0.86,0.88,0.93], null, 0.45);
+  drawRenderable(R_DEBRIS,    TEX_BASALT,   1.0,  0, 0.80, [0.90,0.90,0.95], null, 0.80);
+  drawTank();
+  drawDrones();
+  drawProjectiles();
+  drawArrows();
+}
+
+function updateTankInstances(){
+  m4TRS(tmpM, tank.x, tank.y, tank.z, tank.yaw, tank.pitch, tank.roll, 1,1,1);
+  setInstance(R_HULL.ib, 0, tmpM, 0.3);
+  const tY = tank.y + 1.15;
+  m4TRS(tmpM, tank.x, tY, tank.z, tank.yaw + tank.turretYaw, 0, 0, 1,1,1);
+  setInstance(R_TURRET.ib, 0, tmpM, 0.7);
+  const ty=tank.yaw+tank.turretYaw, tp=tank.turretPitch;
+  const rec = clamp(tank.recoil, -0.55, 0.3);
+  const bx=tank.x+Math.sin(ty)*(0.6-rec), bz=tank.z+Math.cos(ty)*(0.6-rec);
+  m4TRS(tmpM, bx, tY+0.18 - Math.sin(tp)*rec, bz, ty, tp, 0, 1,1,1);
+  setInstance(R_BARREL.ib, 0, tmpM, 0.9);
+}
+function drawTank(){
+  R_HULL.used=1; R_TURRET.used=1; R_BARREL.used=1;
+  uploadInstances(R_HULL.ib, 1);
+  uploadInstances(R_TURRET.ib, 1);
+  uploadInstances(R_BARREL.ib, 1);
+  drawRenderable(R_HULL, TEX_GUNMETAL, 0.9, 1, 0.9, [0.75,0.80,0.90], null, 0.5);
+  drawRenderable(R_TURRET, TEX_GUNMETAL, 0.85, 1, 0.9, [0.70,0.76,0.88], null, 0.6);
+  drawRenderable(R_BARREL, TEX_GUNMETAL, 0.7, 1, 0.8, [0.62,0.68,0.80], null, 0.9);
+}
+function drawDrones(){
+  let n=0;
+  for(const d of drones){
+    if(!d.alive || n>=DRONE_MAX) continue;
+    const tilt = clamp(-d.vy*0.05, -0.35, 0.35);
+    m4TRS(tmpM, d.x, d.y + Math.sin(d.bob)*0.15, d.z, d.yaw, tilt, 0, 1,1,1);
+    setInstance(R_DRONE_BODY.ib, n, tmpM, d.hitFlash);
+    m4TRS(tmpM, d.x, d.y+0.05, d.z, d.ring, 0, 0, 1,1,1);
+    setInstance(R_DRONE_RING.ib, n, tmpM, d.hitFlash);
+    n++;
+  }
+  R_DRONE_BODY.used=n; R_DRONE_RING.used=n;
+  if(n===0) return;
+  uploadInstances(R_DRONE_BODY.ib, n);
+  uploadInstances(R_DRONE_RING.ib, n);
+  drawRenderable(R_DRONE_BODY, TEX_GUNMETAL, 0.8, 1, 0.9, [0.72,0.74,0.85], [0.55,0.07,0.03], 0.8);
+  drawRenderable(R_DRONE_RING, TEX_GUNMETAL, 0.5, 1, 0.7, [0.60,0.66,0.80], [0.18,0.55,1.0], 1.2);
+}
+function drawProjectiles(){
+  let n=0;
+  for(const s of shells){
+    if(!s.alive || n>=SHELL_MAX+DRONE_MAX) continue;
+    const yaw=Math.atan2(s.vx,s.vz), pitch=Math.atan2(s.vy, Math.hypot(s.vx,s.vz));
+    const sc = s.owner===1 ? 1 : 1.7;
+    m4TRS(tmpM, s.x,s.y,s.z, yaw, pitch, 0, sc,sc,sc);
+    setInstance(R_SHELLS.ib, n, tmpM, 0);
+    n++;
+  }
+  for(const s of droneShots){
+    if(!s.alive || n>=SHELL_MAX+DRONE_MAX) continue;
+    const yaw=Math.atan2(s.vx,s.vz), pitch=Math.atan2(s.vy, Math.hypot(s.vx,s.vz));
+    m4TRS(tmpM, s.x,s.y,s.z, yaw, pitch, 0, 1.7,1.7,1.7);
+    setInstance(R_SHELLS.ib, n, tmpM, 0);
+    n++;
+  }
+  R_SHELLS.used=n;
+  if(n===0) return;
+  uploadInstances(R_SHELLS.ib, n);
+  drawRenderable(R_SHELLS, TEX_GUNMETAL, 0.4, 0.2, 0, WHITE3, [3.4,1.7,0.5], 1.5);
+}
+
+/* ---------------- orientation arrows ----------------
+   Four chevrons hovering around the hull mark FRONT (cyan, +Z), BACK
+   (amber, -Z) and the two strafe sides (magenta / green) so the WASD
+   mapping is always readable from the chase cam. Drawn unlit + additive. */
+const ARROW_DEFS = [
+  // [localX, localZ, yawOffset, colorR, alpha]
+  [ 0.0,  3.4,  0.0,        0.35, 0.95 ],  // front  -> cyan
+  [ 0.0, -3.4,  Math.PI,    1.00, 0.55 ],  // back   -> amber-ish (red channel)
+  [ 3.4,  0.0, -Math.PI/2,  1.00, 0.50 ],  // right
+  [-3.4,  0.0,  Math.PI/2,  1.00, 0.50 ],  // left
+];
+const _arrowTmp = new Float32Array(16);
+function updateArrows(){
+  if(!game.started || !tank.alive) { R_ARROWS.used = 0; return; }
+  const sy = Math.sin(tank.yaw), cy = Math.cos(tank.yaw);
+  const ax = Math.sin(game.time*2.2); // gentle bob shared by all arrows
+  for(let i=0;i<ARROW_DEFS.length;i++){
+    const a = ARROW_DEFS[i];
+    // rotate local offset into world (tank yaw)
+    const wx = tank.x + cy*a[0] + sy*a[1];
+    const wz = tank.z - sy*a[0] + cy*a[1];
+    const wy = tank.y + 0.55 + ax*0.12;
+    m4TRS(_arrowTmp, wx, wy, wz, tank.yaw + a[2], 0, 0, 1.5, 1, 1.5);
+    // state vec4: x=redChannel, y=phase(for pulse), z=unused, w=alpha
+    const o = i*21;
+    for(let k=0;k<16;k++) R_ARROWS.ib.data[o+k]=_arrowTmp[k];
+    R_ARROWS.ib.data[o+16]=0;
+    R_ARROWS.ib.data[o+17]=a[3];
+    R_ARROWS.ib.data[o+18]=game.time*3.0 + i*1.7;
+    R_ARROWS.ib.data[o+19]=0;
+    R_ARROWS.ib.data[o+20]=a[4];
+  }
+  R_ARROWS.used = ARROW_DEFS.length;
+  uploadInstances(R_ARROWS.ib, R_ARROWS.used);
+}
+function drawArrows(){
+  if(R_ARROWS.used<=0) return;
+  const P = PROG_ARROW;
+  gl.useProgram(P.prog);
+  gl.uniformMatrix4fv(P.u.uProj, false, proj);
+  gl.uniformMatrix4fv(P.u.uView, false, view);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE); // additive glow
+  gl.depthMask(false);
+  gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(R_ARROWS.vao);
+  gl.drawElementsInstanced(gl.TRIANGLES, R_ARROWS.indexCount, gl.UNSIGNED_INT, 0, R_ARROWS.used);
+  gl.enable(gl.CULL_FACE);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  if(countLiveTris) liveTriangleDraws += R_ARROWS.tris * R_ARROWS.used;
+}
+
+/* ---------------- particle pass ---------------- */
+function drawParticles(pass){
+  const pool = pass===0 ? POOL_SMOKE : POOL_FIRE;
+  if(pool.count===0) return;
+  const P = PROG_PART;
+  gl.useProgram(P.prog);
+  gl.uniformMatrix4fv(P.u.uProj, false, proj);
+  gl.uniformMatrix4fv(P.u.uView, false, view);
+  gl.uniform1f(P.u.uTime, game.time);
+  gl.uniform3fv(P.u.uCamPos, camEye);
+  gl.uniform3fv(P.u.uLightDir, lightDirNow);
+  gl.uniform3fv(P.u.uLightColor, LIGHT_COL);
+  gl.uniform3fv(P.u.uAmbientSky, AMBIENT_SKY);
+  gl.uniform1f(P.u.uFlash, flashAmt);
+  gl.uniform2f(P.u.uScreenSize, canvasW, canvasH);
+  // sample the depth COPY, never sceneDepth itself: the particle draw targets
+  // the scene FBO, which has sceneDepth attached, and reading an attached
+  // texture trips SwiftShader's feedback-loop check.
+  bindTexture(P.u.uDepthTex, RT.sceneDepthCopy || RT.sceneDepth, 4);
+  gl.enable(gl.BLEND);
+  gl.depthMask(false);
+  if(pass===0){
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(POOL_SMOKE.vao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, POOL_SMOKE.count);
+  } else {
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.bindVertexArray(POOL_FIRE.vao);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, POOL_FIRE.count);
+  }
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  liveTriangleDraws += 2 * pool.count;
+}
+
+/* ---------------- bolt pass ---------------- */
+function drawBolt(){
+  if(boltVertCount<=0 || boltIntensity<=0.01) return;
+  const P=PROG_BOLT;
+  gl.useProgram(P.prog);
+  gl.uniformMatrix4fv(P.u.uProj, false, proj);
+  gl.uniformMatrix4fv(P.u.uView, false, view);
+  gl.uniform3fv(P.u.uCamPos, camEye);
+  gl.uniform1f(P.u.uIntensity, boltIntensity);
+  gl.uniform3f(P.u.uColor, 0.62, 0.7, 1.0);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.depthMask(false);
+  gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(emptyVAO);
+  gl.bindBuffer(gl.ARRAY_BUFFER, boltVB);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,32,0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,32,12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,32,24);
+  gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4);
+  gl.disableVertexAttribArray(5); gl.disableVertexAttribArray(6);
+  gl.disableVertexAttribArray(7);
+  gl.drawArrays(gl.TRIANGLES, 0, boltVertCount);
+  gl.enable(gl.CULL_FACE);
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  liveTriangleDraws += boltVertCount/3;
+}
+
+/* ---------------- sky pass ---------------- */
+function drawSky(){
+  const P=PROG_SKY;
+  gl.useProgram(P.prog);
+  m4_mul(tmpM, view, proj);
+  m4_invert(invVP, tmpM);
+  gl.uniformMatrix4fv(P.u.uInvViewProj, false, invVP);
+  gl.uniform3fv(P.u.uCamPos, camEye);
+  gl.uniform3fv(P.u.uLightDir, lightDirNow);
+  gl.uniform1f(P.u.uTime, game.time);
+  gl.uniform1f(P.u.uFlash, flashAmt);
+  gl.uniform3fv(P.u.uFogColor, FOG_COLOR);
+  gl.depthMask(false);
+  gl.disable(gl.CULL_FACE);
+  // the sky uses gl_VertexID only, but WebGL2 still requires a bound VAO
+  gl.bindVertexArray(emptyVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.enable(gl.CULL_FACE);
+  gl.depthMask(true);
+  liveTriangleDraws += 1;
+}
+const emptyVAO = gl.createVertexArray();
+
+/* ---------------- shadow pass ---------------- */
+function drawShadowPass(){
+  countLiveTris = false;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.shadow);
+  gl.viewport(0,0,SHADOW_SIZE,SHADOW_SIZE);
+  // The shadow FBO's depth attachment is RT.shadowDepth, which the PBR pass
+  // leaves bound on unit 6 (uShadowMap) and the particle pass on unit 4
+  // (uDepthTex = sceneDepth). While any sampler unit references a texture
+  // attached to the draw framebuffer, SwiftShader flags a feedback loop --
+  // so unbind every depth texture before drawing into the shadow map.
+  for(let u=0;u<8;u++){
+    gl.activeTexture(gl.TEXTURE0+u);
+    const t = gl.getParameter(gl.TEXTURE_BINDING_2D);
+    if(t === RT.shadowDepth || t === RT.sceneDepth || t === RT.reflDepth){
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    }
+  }
+  gl.activeTexture(gl.TEXTURE0);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(PROG_DEPTH.prog);
+  gl.uniformMatrix4fv(PROG_DEPTH.u.uProj, false, lightProj);
+  gl.uniformMatrix4fv(PROG_DEPTH.u.uView, false, lightView);
+  const drawIB = (r)=>{
+    if(r.used<=0) return;
+    gl.bindVertexArray(r.vao);
+    gl.drawElementsInstanced(gl.TRIANGLES, r.indexCount, gl.UNSIGNED_INT, 0, r.used);
+  };
+  R_FLOOR.used=1; drawIB(R_FLOOR);
+  drawIB(R_PILLARS); drawIB(R_MONOLITHS); drawIB(R_RUINS); drawIB(R_BUILDINGS); drawIB(R_DEBRIS);
+  updateTankInstances();
+  R_HULL.used=1; R_TURRET.used=1; drawIB(R_HULL); drawIB(R_TURRET);
+  let dn=0;
+  for(const d of drones){
+    if(!d.alive) continue;
+    m4TRS(tmpM, d.x, d.y, d.z, d.yaw, 0, 0, 1,1,1);
+    setInstance(R_DRONE_BODY.ib, dn, tmpM, 0);
+    dn++;
+  }
+  R_DRONE_BODY.used=dn;
+  if(dn>0){ uploadInstances(R_DRONE_BODY.ib, dn); drawIB(R_DRONE_BODY); }
+  countLiveTris = true;
+}
+
+/* ---------------- reflection pass ---------------- */
+const reflView = m4_identity(), reflProj = m4_identity();
+function drawReflectionPass(){
+  if(!RT.refl) return;
+  // the reflection FBO was allocated at canvasW>>reflDiv in buildTargets
+  const rw = Math.max(2, RT.reflW), rh = Math.max(2, RT.reflH);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.refl);
+  gl.viewport(0,0,rw,rh);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  // mirror view: reflect world across the y=0 plane => M' = M * Scale(1,-1,1),
+  // i.e. pre-multiply the SCALE by the view matrix. With column-major storage,
+  // that negates the Y *column*: out[4],out[5],out[6] (the basis-Y components).
+  // (Negating rows out[1],out[5],out[9],out[13] would be S*V instead: a
+  // view-space vertical flip, not a world mirror -- that was the old bug.)
+  reflView.set(view);
+  reflView[4]*=-1; reflView[5]*=-1; reflView[6]*=-1;
+  m4_perspective(reflProj, 62*Math.PI/180, rw/rh, 0.5, 600);
+  // the mirrored matrix has a negative determinant, so handedness flips:
+  // front faces wind CW on screen and must be the front (cull BACK),
+  // otherwise we would render interiors/backfaces into the reflection.
+  gl.frontFace(gl.CW);
+  gl.cullFace(gl.BACK);
+  // sky-free reflection: clear to the fog/horizon color so areas above the
+  // horizon read as storm haze instead of a stale buffer color
+  gl.clearColor(FOG_COLOR[0]*0.7, FOG_COLOR[1]*0.75, FOG_COLOR[2]*0.85, 1);
+  countLiveTris = false;
+  // temporarily swap view for uniform upload
+  const savedView = view.slice();
+  view.set(reflView);
+  setPBRCommonUniforms(false); // no reflection feedback
+  drawOpaqueScene(false);
+  view.set(savedView);
+  countLiveTris = true;
+  gl.frontFace(gl.CCW);
+  gl.cullFace(gl.BACK);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+
+/* ---------------- post-processing ---------------- */
+function postProcess(){
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(emptyVAO);
+
+  // bright pass -> bloomA
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.bloomFboA);
+  const bw = Math.max(2, canvasW>>PRESETS[currentPreset].bloomDiv);
+  const bh = Math.max(2, canvasH>>PRESETS[currentPreset].bloomDiv);
+  gl.viewport(0,0,bw,bh);
+  gl.useProgram(PROG_BRIGHT.prog);
+  bindTexture(PROG_BRIGHT.u.uScene, RT.sceneColor, 0);
+  gl.uniform1f(PROG_BRIGHT.u.uThreshold, HDR_OK ? 1.35 : 0.85);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  // blur H: A -> B, blur V: B -> A (two passes for width)
+  gl.useProgram(PROG_BLUR.prog);
+  bindTexture(PROG_BLUR.u.uSrc, RT.bloomA, 0);
+  gl.uniform2f(PROG_BLUR.u.uDir, 1/bw, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.bloomFboB);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  bindTexture(PROG_BLUR.u.uSrc, RT.bloomB, 0);
+  gl.uniform2f(PROG_BLUR.u.uDir, 0, 1/bh);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.bloomFboA);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  // second, wider blur
+  bindTexture(PROG_BLUR.u.uSrc, RT.bloomA, 0);
+  gl.uniform2f(PROG_BLUR.u.uDir, 2.2/bw, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.bloomFboB);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  bindTexture(PROG_BLUR.u.uSrc, RT.bloomB, 0);
+  gl.uniform2f(PROG_BLUR.u.uDir, 0, 2.2/bh);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.bloomFboA);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  // composite to screen
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0,0,canvasW,canvasH);
+  gl.useProgram(PROG_COMPOSITE.prog);
+  bindTexture(PROG_COMPOSITE.u.uScene, RT.sceneColor, 0);
+  bindTexture(PROG_COMPOSITE.u.uBloom, RT.bloomA, 1);
+  gl.uniform1f(PROG_COMPOSITE.u.uBloomStrength, 0.42);
+  gl.uniform1f(PROG_COMPOSITE.u.uPulse, camFx.pulse);
+  gl.uniform1f(PROG_COMPOSITE.u.uTime, game.time);
+  gl.uniform1f(PROG_COMPOSITE.u.uExposure, 1.18);
+  gl.uniform2f(PROG_COMPOSITE.u.uResolution, canvasW, canvasH);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+}
+
+/* ---------------- full frame render ---------------- */
+let lightCenter = [0,0,0];
+// HUD counts LIVE scene triangles only: the shadow and reflection passes draw
+// the same geometry again but are not "live" screen triangles, so their
+// contributions are excluded via this accounting window.
+function renderFrame(){
+  liveTriangleDraws = 0;
+
+  // light basis: follow action loosely so shadow map stays tight
+  lightCenter[0] = lerp(lightCenter[0], tank.x, 0.02);
+  lightCenter[1] = 0;
+  lightCenter[2] = lerp(lightCenter[2], tank.z, 0.02);
+  const ld = LIGHT_DIR;
+  const ldx = ld[0] + lightning.dirShiftX*flashAmt;
+  const ldz = ld[2] + lightning.dirShiftZ*flashAmt;
+  const ll = Math.hypot(ldx,ld[1],ldz);
+  lightDirNow[0]=ldx/ll; lightDirNow[1]=ld[1]/ll; lightDirNow[2]=ldz/ll;
+  // light camera sits on the +L side so it looks back toward the scene
+  const lightEye = [lightCenter[0]+lightDirNow[0]*160, lightDirNow[1]*160, lightCenter[2]+lightDirNow[2]*160];
+  m4_lookAt(lightView, lightEye, lightCenter, [0,1,0]);
+  const span = 120;
+  m4_ortho(lightProj, -span, span, -span, span, 20, 340);
+  m4_mul(lightVP, lightProj, lightView);
+
+  // camera matrices
+  m4_perspective(proj, 62*Math.PI/180, canvasW/canvasH, 0.5, 600);
+  m4_lookAt(view, camEye, camTarget, [Math.sin(camRoll), Math.cos(camRoll), 0]);
+
+  updateTankInstances();
+
+  // 1) shadow pass
+  drawShadowPass();
+
+  // 2) reflection pass (mirrored camera, opaque only)
+  if(RT.refl) drawReflectionPass();
+
+  // 3) main scene -> HDR
+  gl.bindFramebuffer(gl.FRAMEBUFFER, RT.scene);
+  gl.viewport(0,0,canvasW,canvasH);
+  gl.clearColor(FOG_COLOR[0],FOG_COLOR[1],FOG_COLOR[2],1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  drawSky();
+  drawOpaqueScene(true);
+
+  // 4) particles + bolt (after opaque, depth-tested, soft-faded)
+  // Copy the scene depth buffer so the particle pass can sample it without
+  // reading a texture that is attached to the framebuffer being drawn into.
+  if(RT.sceneDepthCopy){
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, RT.scene);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, RT.depthCopyFbo);
+    gl.blitFramebuffer(0, 0, canvasW, canvasH, 0, 0, canvasW, canvasH,
+      gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+  }
+  drawParticles(0); // smoke/dust alpha
+  drawParticles(1); // fire/sparks additive
+  drawBolt();
+
+  // 5) post
+  postProcess();
+
+  // live triangle HUD value: computed directly from indexCount/3*instanceCount
+  hudTriCache = liveTriangleDraws;
+}
+/* =========================================================================
+   SECTION 13 --CAMERA, HUD, INPUT, GAME FLOW, MAIN LOOP, BOOT
+   ========================================================================= */
+
+/* ---------------- camera update ---------------- */
+function updateCamera(dt){
+  // orbit behind the tank; mouse adjusts yaw/pitch offsets
+  const desiredYaw = tank.yaw + Math.PI + cam.yaw;
+  // smooth follow
+  const tx = tank.x - Math.sin(desiredYaw)*cam.dist*Math.cos(cam.pitch);
+  const tz = tank.z - Math.cos(desiredYaw)*cam.dist*Math.cos(cam.pitch);
+  const ty = tank.y + 2.2 + cam.dist*Math.sin(cam.pitch);
+  camEye[0] = lerp(camEye[0], tx, 1-Math.pow(0.0018, dt));
+  camEye[1] = lerp(camEye[1], Math.max(ty, groundH(tx,tz)+1.4), 1-Math.pow(0.0018, dt));
+  camEye[2] = lerp(camEye[2], tz, 1-Math.pow(0.0018, dt));
+  // target: slightly ahead of tank toward aim
+  const aim = computeAimPoint();
+  camTarget[0] = lerp(camTarget[0], tank.x + (aim? (aim.x-tank.x)*0.18:0), 1-Math.pow(0.001,dt));
+  camTarget[1] = lerp(camTarget[1], tank.y + 2.0, 1-Math.pow(0.001,dt));
+  camTarget[2] = lerp(camTarget[2], tank.z + (aim? (aim.z-tank.z)*0.18:0), 1-Math.pow(0.001,dt));
+
+  // velocity-based micro shake + trauma
+  const speed = Math.hypot(tank.vx, tank.vz);
+  camFx.trauma = Math.min(1, camFx.trauma + speed*dt*0.002);
+  camFx.update(dt);
+  const shake = camFx.offset(camEye, camRoll);
+  camTarget[1] += shake*0.1;
+  // basis for aim ray
+  const fx=camTarget[0]-camEye[0], fy=camTarget[1]-camEye[1], fz=camTarget[2]-camEye[2];
+  const fl=Math.hypot(fx,fy,fz)||1;
+  camFwd[0]=fx/fl; camFwd[1]=fy/fl; camFwd[2]=fz/fl;
+}
+
+/* ---------------- HUD ---------------- */
+const elHull = document.getElementById("hullFill");
+const elBoost = document.getElementById("boostFill");
+const elWave = document.getElementById("waveNum");
+const elWaveLeft = document.getElementById("waveLeft");
+const elScore = document.getElementById("scoreNum");
+const elFps = document.getElementById("fpsNum");
+const elStatus = document.getElementById("statusLine");
+const elTri = document.getElementById("triNum");
+
+let fpsAccum=0, fpsCount=0, fpsShown=0;
+function updateHUD(dt){
+  fpsAccum += dt; fpsCount++;
+  if(fpsAccum >= 0.5){
+    fpsShown = Math.round(fpsCount/fpsAccum);
+    fpsAccum=0; fpsCount=0;
+    elFps.textContent = fpsShown;
+  }
+  elHull.style.transform = "scaleX(" + (tank.hull/100) + ")";
+  elHull.classList.toggle("low", tank.hull < 35);
+  elBoost.style.transform = "scaleX(" + (tank.boostCell/100) + ")";
+  elWave.textContent = Math.max(1, game.wave);
+  const remaining = game.dronesTotalThisWave - game.dronesKilledThisWave;
+  elWaveLeft.textContent = game.waveState==="spawning" ? ("| "+Math.max(0,remaining)+" hostiles") : "";
+  elScore.textContent = game.score;
+  elTri.textContent = hudTriCache >= 1e6
+    ? (hudTriCache/1e6).toFixed(2)+"M"
+    : Math.round(hudTriCache/1e3)+"k";
+  if(!tank.alive) elStatus.textContent = "HULL BREACH -- SIGNAL LOST";
+  else if(tank.hull < 35) elStatus.textContent = "WARNING: HULL CRITICAL";
+  else if(lightning.flash > 0.4) elStatus.textContent = "STORM SURGE DETECTED";
+  else elStatus.textContent = "SYSTEMS NOMINAL";
+  drawRadar();
+  drawCompass();
+}
+
+/* ---------------- radar: top-down threat scope ---------------- */
+const radarCv = document.getElementById("radar");
+const radarCtx = radarCv.getContext("2d");
+const RADAR_RANGE = 95;      // world units shown from center to edge
+function drawRadar(){
+  const ctx = radarCtx, W = radarCv.width, H = radarCv.height;
+  const cx = W/2, cy = H/2, R = W/2 - 3;
+  ctx.clearRect(0,0,W,H);
+  // dish
+  ctx.beginPath(); ctx.arc(cx,cy,R,0,TAU);
+  ctx.fillStyle = "rgba(6,16,26,0.72)"; ctx.fill();
+  ctx.strokeStyle = "rgba(120,200,255,0.4)"; ctx.lineWidth = 1; ctx.stroke();
+  // range rings
+  ctx.strokeStyle = "rgba(120,200,255,0.16)";
+  for(const rr of [R*0.33, R*0.66]){
+    ctx.beginPath(); ctx.arc(cx,cy,rr,0,TAU); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(cx-R,cy); ctx.lineTo(cx+R,cy);
+  ctx.moveTo(cx,cy-R); ctx.lineTo(cx,cy+R); ctx.stroke();
+  // sweep (decorative, rotates with game time)
+  const sw = game.time*1.4 % TAU;
+  ctx.beginPath(); ctx.moveTo(cx,cy);
+  ctx.arc(cx,cy,R, sw-0.55, sw);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(120,220,255,0.08)"; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx,cy);
+  ctx.lineTo(cx+Math.cos(sw)*R, cy+Math.sin(sw)*R);
+  ctx.strokeStyle = "rgba(140,230,255,0.35)"; ctx.stroke();
+  // arena boundary ring (clamped to radar edge)
+  ctx.beginPath();
+  const ar = Math.min(ARENA_R/RADAR_RANGE, 1) * R;
+  ctx.arc(cx,cy,ar,0,TAU);
+  ctx.strokeStyle = "rgba(255,180,80,0.28)"; ctx.stroke();
+
+  // blips: rotate world into tank-forward-up frame
+  const sinY = Math.sin(tank.yaw), cosY = Math.cos(tank.yaw);
+  const project = (wx, wz)=>{
+    const dx = wx - tank.x, dz = wz - tank.z;
+    // forward = (sin(yaw), cos(yaw)); right = (cos(yaw), -sin(yaw))
+    const fwd = dx*sinY + dz*cosY;
+    const rgt = dx*cosY - dz*sinY;
+    return [cx + (rgt/RADAR_RANGE)*R, cy - (fwd/RADAR_RANGE)*R];
+  };
+  // standing structures (faint)
+  ctx.fillStyle = "rgba(140,170,200,0.30)";
+  for(const s of pillarList){
+    if(s.state!==0) continue;
+    const dx=s.x-tank.x, dz=s.z-tank.z;
+    if(dx*dx+dz*dz > RADAR_RANGE*RADAR_RANGE) continue;
+    const [px,py] = project(s.x,s.z);
+    ctx.fillRect(px-1,py-1,2,2);
+  }
+  // buildings (larger faint squares)
+  ctx.fillStyle = "rgba(150,190,230,0.34)";
+  for(const s of buildingList){
+    if(s.state!==0) continue;
+    const dx=s.x-tank.x, dz=s.z-tank.z;
+    if(dx*dx+dz*dz > RADAR_RANGE*RADAR_RANGE) continue;
+    const [px,py] = project(s.x,s.z);
+    ctx.fillRect(px-2,py-2,4,4);
+  }
+  // hostiles
+  let hostiles = 0;
+  for(const d of drones){
+    if(!d.alive) continue;
+    hostiles++;
+    const dx=d.x-tank.x, dz=d.z-tank.z;
+    const dist2 = dx*dx+dz*dz;
+    const [px,py] = project(d.x,d.z);
+    const outside = dist2 > RADAR_RANGE*RADAR_RANGE;
+    const bx = outside ? cx + (px-cx)/Math.hypot(px-cx,py-cy||1)*R : px;
+    const by = outside ? cy + (py-cy)/Math.hypot(px-cx,py-cy||1)*R : py;
+    const pulse = 0.6 + 0.4*Math.sin(game.time*6 + d.bob);
+    ctx.beginPath(); ctx.arc(bx,by, outside?2:3, 0, TAU);
+    ctx.fillStyle = "rgba(255,80,60,"+(0.55+0.45*pulse)+")"; ctx.fill();
+    if(!outside){
+      ctx.beginPath(); ctx.arc(bx,by,5.5,0,TAU);
+      ctx.strokeStyle = "rgba(255,90,60,0.5)"; ctx.stroke();
+    }
+  }
+  // player wedge (always center, pointing up)
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.beginPath();
+  ctx.moveTo(0,-6); ctx.lineTo(4.4,5); ctx.lineTo(0,2.6); ctx.lineTo(-4.4,5);
+  ctx.closePath();
+  ctx.fillStyle = "#8fe3ff"; ctx.fill();
+  ctx.restore();
+  // hostile counter
+  ctx.fillStyle = "rgba(160,220,255,0.85)";
+  ctx.font = "9px Consolas, monospace";
+  ctx.textAlign = "left";
+  ctx.fillText("TGT "+hostiles, 6, H-6);
+}
+
+/* ---------------- compass: heading-relative direction strip ----------------
+   Projects the tank's forward / back / left / right vectors onto the screen
+   basis so the player always sees which way each key moves the hull. */
+const compassCv = document.getElementById("compass");
+const compassCtx = compassCv.getContext("2d");
+function drawCompass(){
+  const ctx = compassCtx, W = compassCv.width, H = compassCv.height;
+  const cx = W/2, cy = H/2;
+  ctx.clearRect(0,0,W,H);
+  if(!game.started) return;
+  // panel
+  ctx.beginPath();
+  const rr = 8;
+  ctx.moveTo(cx-W/2+rr, 2); ctx.lineTo(cx+W/2-rr, 2);
+  ctx.quadraticCurveTo(cx+W/2-2, 2, cx+W/2-2, 2+rr);
+  ctx.lineTo(cx+W/2-2, H-2-rr);
+  ctx.quadraticCurveTo(cx+W/2-2, H-2, cx+W/2-rr, H-2);
+  ctx.lineTo(cx-W/2+rr, H-2);
+  ctx.quadraticCurveTo(cx-W/2+2, H-2, cx-W/2+2, H-2-rr);
+  ctx.lineTo(cx-W/2+2, 2+rr);
+  ctx.quadraticCurveTo(cx-W/2+2, 2, cx-W/2+rr, 2);
+  ctx.closePath();
+  ctx.fillStyle = "rgba(6,16,26,0.66)"; ctx.fill();
+  ctx.strokeStyle = "rgba(120,200,255,0.35)"; ctx.lineWidth = 1; ctx.stroke();
+
+  // screen basis from the chase camera (same construction as m4_lookAt)
+  let zx=camEye[0]-camTarget[0], zy=camEye[1]-camTarget[1], zz=camEye[2]-camTarget[2];
+  const zl = Math.hypot(zx,zy,zz)||1; zx/=zl; zy/=zl; zz/=zl;
+  // x = normalize(cross(up, z)) with up=(0,1,0) -> (zz, 0, -zx)
+  let xx=zz, xy=0, xz=-zx;
+  const xl = Math.hypot(xx,xy,xz)||1; xx/=xl; xy/=xl; xz/=xl;
+  const yx=zy*xz-zz*xy, yy=zz*xx-zx*xz, yz=zx*xy-zy*xx; // y = cross(z, x)
+
+  // tank heading vectors (horizontal plane)
+  const sy = Math.sin(tank.yaw), cy2 = Math.cos(tank.yaw);
+  const dirs = [
+    { label:"F", v:[ sy, 0, cy2], col:"#6fe3ff", w:2.6 },  // front (W)
+    { label:"B", v:[-sy, 0,-cy2], col:"#ffb45e", w:1.8 },  // back  (S)
+    { label:"L", v:[-cy2, 0, sy], col:"#ff7ad9", w:1.8 },  // left  (Q)
+    { label:"R", v:[ cy2, 0,-sy], col:"#7dffb0", w:1.8 },  // right (E)
+  ];
+  ctx.font = "bold 11px Consolas, monospace";
+  ctx.textAlign = "center";
+  const half = W/2 - 16;
+  for(const d of dirs){
+    const rAmt = d.v[0]*xx + d.v[1]*xy + d.v[2]*xz;   // screen-right component
+    const uAmt = d.v[0]*yx + d.v[1]*yy + d.v[2]*yz;   // screen-up component
+    const px = cx + rAmt*half;
+    const py = cy - uAmt*10;
+    const edge = 1 - Math.abs(rAmt)*0.55;             // fade near the strip ends
+    ctx.globalAlpha = Math.max(0.15, edge);
+    // tick + label
+    ctx.fillStyle = d.col;
+    ctx.fillRect(px-1, cy-7, 2, 14);
+    ctx.fillText(d.label, px, cy + 16);
+  }
+  ctx.globalAlpha = 1;
+  // center caret: where the tank nose points on screen
+  const fAmt = sy*xx + cy2*xz;
+  const cpx = cx + fAmt*half;
+  ctx.beginPath();
+  ctx.moveTo(cpx, cy-10); ctx.lineTo(cpx-4, cy-16); ctx.lineTo(cpx+4, cy-16);
+  ctx.closePath();
+  ctx.fillStyle = "#6fe3ff"; ctx.fill();
+}
+
+/* ---------------- input ---------------- */
+const keys = Object.create(null);
+window.addEventListener("keydown", e=>{
+  keys[e.code]=true;
+  if(e.code==="Space") e.preventDefault();
+});
+window.addEventListener("keyup", e=>{ keys[e.code]=false; });
+// if the window loses focus (alt-tab, devtools, pointer-lock quirks) keys can
+// stay "held" forever and mouseup can be missed -- clear everything instead
+window.addEventListener("blur", ()=>{
+  for(const k in keys) keys[k]=false;
+  input.fireHeld=false;
+});
+let pointerLocked=false;
+canvas.addEventListener("click", ()=>{
+  if(game.started && tank.alive && !pointerLocked){
+    canvas.requestPointerLock && canvas.requestPointerLock();
+  }
+});
+document.addEventListener("pointerlockchange", ()=>{
+  pointerLocked = document.pointerLockElement === canvas;
+});
+window.addEventListener("mousemove", e=>{
+  if(!pointerLocked) return;
+  cam.yaw   -= e.movementX*0.0022;
+  cam.pitch += e.movementY*0.0018;
+  cam.pitch = clamp(cam.pitch, 0.08, 1.1);
+  if(cam.yaw> Math.PI) cam.yaw-=TAU;
+  if(cam.yaw<-Math.PI) cam.yaw+=TAU;
+});
+canvas.addEventListener("mousedown", e=>{ if(e.button===0) input.fireHeld=true; });
+window.addEventListener("mouseup", e=>{ if(e.button===0) input.fireHeld=false; });
+canvas.addEventListener("contextmenu", e=>e.preventDefault());
+
+function pollInput(){
+  input.fwd = (keys["KeyW"]?1:0) + (keys["KeyS"]?-1:0);
+  // signs chosen so A/D and Q/E match the chase-cam view: the camera sits
+  // behind the tank, so increasing yaw swings the nose screen-LEFT -- D must
+  // therefore push yaw negative (right), and E strafes toward +right vector.
+  input.turn = (keys["KeyA"]?1:0) + (keys["KeyD"]?-1:0);
+  input.strafe = (keys["KeyQ"]?1:0) + (keys["KeyE"]?-1:0);
+  input.boost = !!keys["ShiftLeft"] || !!keys["ShiftRight"];
+  input.fire = input.fireHeld || !!keys["Space"];
+}
+
+/* ---------------- game flow ---------------- */
+const overlay = document.getElementById("overlay");
+const playBtn = document.getElementById("playBtn");
+function gameOver(){
+  game.over = true;
+  setTimeout(()=>{
+    overlay.classList.remove("hidden");
+    overlay.querySelector("h1").textContent = "SIGNAL LOST";
+    overlay.querySelector("h2").textContent = "Wave " + game.wave + " | Score " + game.score;
+    playBtn.textContent = "Redeploy";
+  }, 1600);
+}
+function restart(){
+  tank.reset();
+  for(const s of shells) s.alive=false;
+  for(const s of droneShots) s.alive=false;
+  for(const d of drones) d.alive=false;
+  for(const d of dynDebris) d.alive=false;
+  wrecks.length=0;
+  // rebuild the arena so destroyed structures/colliders come back
+  buildArena();
+  structuresDestroyed = 0;
+  uploadStructureInstances();
+  R_DEBRIS.used = 0;
+  for(const L of pointLights) L.int=0;
+  for(let i=0;i<POOL_SMOKE.slots;i++) if(POOL_SMOKE.life[i]>0){ POOL_SMOKE.life[i]=0; POOL_SMOKE.kill(i); }
+  for(let i=0;i<POOL_FIRE.slots;i++) if(POOL_FIRE.life[i]>0){ POOL_FIRE.life[i]=0; POOL_FIRE.kill(i); }
+  POOL_SMOKE.count=0; POOL_FIRE.count=0;
+  POOL_SMOKE.free.length=0; for(let i=POOL_SMOKE.slots-1;i>=0;i--) POOL_SMOKE.free.push(i);
+  POOL_FIRE.free.length=0; for(let i=POOL_FIRE.slots-1;i>=0;i--) POOL_FIRE.free.push(i);
+  boltIntensity=0; boltVertCount=0;
+  lightning.flash=0; lightning.timer=3+Math.random()*3;
+  lightning.dirShiftX=0; lightning.dirShiftZ=0;
+  camFx.trauma=0; camFx.pulse=0;
+  game.wave=0; game.score=0; game.over=false;
+  game.waveState="intermission"; game.intermissionT=1.2;
+  game.dronesKilledThisWave=0; game.dronesTotalThisWave=0;
+  game.time=0;
+  // cam.yaw=PI keeps the camera BEHIND the tank (desiredYaw = tank.yaw+PI+cam.yaw);
+  // resetting it to 0 would flip the camera to the front of the hull.
+  cam.yaw=Math.PI; cam.pitch=0.4;
+  camEye[0]=0; camEye[1]=8; camEye[2]=-18;
+  camTarget[0]=0; camTarget[1]=2; camTarget[2]=0;
+  overlay.querySelector("h1").textContent = "IRON SQUALL";
+  overlay.querySelector("h2").textContent = "Storm-Arena Hover-Tank Combat";
+  playBtn.textContent = "Engage";
+}
+playBtn.addEventListener("click", ()=>{
+  overlay.classList.add("hidden");
+  if(game.over || !game.started) restart();
+  game.started = true;
+  canvas.requestPointerLock && canvas.requestPointerLock();
+});
+document.getElementById("restartBtn").addEventListener("click", ()=>{
+  overlay.classList.add("hidden");
+  restart();
+  game.started = true;
+});
+document.getElementById("presetBtn").addEventListener("click", ()=>{
+  applyPreset(currentPreset==="ULTRA" ? "BALANCED" : "ULTRA");
+});
+
+/* ---------------- lightning scheduler + global fx update ---------------- */
+function updateStorm(dt){
+  lightning.timer -= dt;
+  if(lightning.timer <= 0){
+    strikeLightning();
+    lightning.timer = 4.5 + Math.random()*6.5;
+  }
+  // flash decay with flicker
+  if(lightning.flash > 0){
+    lightning.flash = Math.max(0, lightning.flash - dt*3.2);
+  }
+  flashAmt = lightning.flash * lightning.flash *
+    (0.75 + 0.25*Math.sin(game.time*90));
+  boltIntensity = Math.max(0, boltIntensity - dt*2.6);
+  // ambient lift from flash handled in shaders via uFlash
+}
+
+/* ---------------- main loop: fixed timestep accumulator ---------------- */
+let lastT = 0, accum = 0;
+function frame(nowMs){
+  requestAnimationFrame(frame);
+  const now = nowMs*0.001;
+  if(lastT === 0) lastT = now;   // first frame: no giant dt
+  let dt = now - lastT;
+  lastT = now;
+  if(dt < 0) dt = 0;
+  const dtClamped = Math.min(dt, 0.05); // clamp for physics/sim only
+
+  pollInput();
+
+  if(game.started && !game.over){
+    accum += dtClamped;
+    let ticks=0;
+    while(accum >= STEP && ticks < 5){
+      physicsTick();             // 4 substeps of 1/240 inside
+      updateWrecks(STEP);
+      updateStructures(STEP);
+      updatePointLights(STEP);
+      accum -= STEP;
+      ticks++;
+    }
+    if(ticks===5) accum = 0;    // spiral-of-death guard
+  } else {
+    // idle: still update lights/particles for menu ambience
+    updatePointLights(dtClamped);
+  }
+
+  updateStorm(dt);
+  updateCamera(dt);
+  updateAimRay();
+
+  // particle simulation (render-rate, not physics-rate)
+  updateParticlePool(POOL_SMOKE, dt);
+  updateParticlePool(POOL_FIRE, dt);
+  updateDebrisInstances();
+  uploadStructureInstances(); // damage scorch / collapse animation / shake
+  updateArrows();             // orientation chevrons around the hull
+  packPointLights();
+
+  renderFrame();
+  updateHUD(dt);
+
+  // hover dust from thrusters proportional to speed & ground proximity
+  if(game.started && tank.alive){
+    const speed = Math.hypot(tank.vx, tank.vz);
+    const gh = groundH(tank.x, tank.z);
+    const prox = clamp(1 - (tank.y - gh - 0.8)/1.6, 0, 1);
+    if(speed > 2 && prox > 0.05 && Math.random() < 0.85){
+      const rx_=Math.cos(tank.yaw), rz_=-Math.sin(tank.yaw);
+      const fx_=Math.sin(tank.yaw), fz_=Math.cos(tank.yaw);
+      for(const cor of [[-1.3,1.5],[1.3,1.5],[-1.3,-1.5],[1.3,-1.5]]){
+        const wx = tank.x + rx_*cor[0] + fx_*cor[1];
+        const wz = tank.z + rz_*cor[0] + fz_*cor[1];
+        emitThrusterDust(wx, gh+0.25, wz, tank.vx, tank.vz, speed*prox);
+      }
+    }
+  }
+}
+
+/* ---------------- boot ---------------- */
+function boot(){
+  try {
+    buildTextures();
+    buildRippleTexture();
+    buildSceneMeshes();
+    buildArena();
+    initParticles();
+    initBolts();
+    buildCoreShaders();
+    buildFxShaders();
+    resize();
+    buildRenderables();
+    applyPreset("ULTRA");
+    tank.reset();
+    game.started = false;
+    game.waveState = "intermission";
+    game.intermissionT = 1.0;
+    console.log("[IRON SQUALL] boot complete. base budget tris:", budgetTris);
+    requestAnimationFrame(frame);
+  } catch(err){
+    fatal("Boot failure: " + (err && err.stack ? err.stack : err));
+  }
+}
+boot();
+</script>
+</body>
+</html>

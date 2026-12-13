@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nova Apps — fourteen single-file web experiences</title>
-<meta name="description" content="A collection of self-contained web apps and games. Each one is a single HTML file — open it and it runs. Nova OS, Rail Rush 3D, Firewall, Space Impact, a Safari start page, Voxelcraft, a floating pagoda island with a fluffy white-maned dragon, a four-seasons floating minka inn diorama, a three.js Mario-style platformer, a pixel-faithful 2D Mario homage, and a Phaser run-and-gun homage with ripped sprite sheets.">
+<title>Nova Apps — eighteen single-file web experiences</title>
+<meta name="description" content="A collection of self-contained web apps and games. Each one is a single HTML file — open it and it runs. Nova OS, Rail Rush 3D, Firewall, Space Impact, a Safari start page, Voxelcraft, a floating pagoda island with a fluffy white-maned dragon, a four-seasons floating minka inn diorama, a three.js Mario-style platformer, a pixel-faithful 2D Mario homage, a Phaser run-and-gun homage with ripped sprite sheets, a raw-WebGL2 hover-tank storm arena, a cherry-blossom floating island, an SVG virtual pet and a 333-meter lattice landmark rising over a living instanced city.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4l6.8 21.2L60 32l-21.2 6.8L32 60l-6.8-21.2L4 32l21.2-6.8z' fill='%237c3aed'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -359,6 +359,10 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
       <a href="#mario3">Mario 3D</a>
       <a href="#mario2">Mario 2D</a>
       <a href="#megaman">MEGA-CORE</a>
+      <a href="#squall">Iron Squall</a>
+      <a href="#sakura">Sakura</a>
+      <a href="#pawville">Pawville</a>
+      <a href="#tokyo">Tokyo Tower</a>
       <a href="#run">Run it</a>
     </nav>
   </div>
@@ -371,16 +375,16 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
   <div class="container hero-grid">
     <div>
       <p class="eyebrow">Single file · Zero build · Offline-first</p>
-      <h1 id="hero-h">Fourteen apps.<br>Open and run.<br><span class="grad">Zero dependencies.</span></h1>
-      <p class="lede">A collection of self-contained web experiences — a <b>pocket operating system</b>, a <b>3D subway runner</b>, a <b>neon 3D Tetris arena</b>, a <b>circuit-defense tower game</b>, an <b>84-pixel space shooter</b>, a pixel-faithful <b>start page</b>, a fully procedural <b>voxel sandbox</b>, a <b>floating pagoda island</b> with a fluffy white-maned dragon, a <b>four-seasons minka inn</b> diorama, a <b>neon 3D Pac-Man</b> with lightning strikes on a ghost bump, an <b>endless top-down tank fight</b>, a <b>three.js platformer</b> with stompable goombas and bumpable ? blocks, and a <b>256×240 pixel-faithful 2D Mario</b> homage to the NES original. Double-click any file and it just runs. No build step, no <code>node_modules</code>, no backend.</p>
+      <h1 id="hero-h">Eighteen apps.<br>Open and run.<br><span class="grad">Zero dependencies.</span></h1>
+      <p class="lede">A collection of self-contained web experiences — a <b>pocket operating system</b>, a <b>3D subway runner</b>, a <b>neon 3D Tetris arena</b>, a <b>circuit-defense tower game</b>, an <b>84-pixel space shooter</b>, a pixel-faithful <b>start page</b>, a fully procedural <b>voxel sandbox</b>, a <b>floating pagoda island</b> with a fluffy white-maned dragon, a <b>four-seasons minka inn</b> diorama, a <b>neon 3D Pac-Man</b> with lightning strikes on a ghost bump, an <b>endless top-down tank fight</b>, a <b>three.js platformer</b> with stompable goombas and bumpable ? blocks, a <b>256×240 pixel-faithful 2D Mario</b> homage to the NES original, a <b>raw-WebGL2 hover-tank</b> storm arena pushing a million instanced triangles, a <b>cherry-blossom floating island</b> with a koi pond and petal fall, an <b>SVG virtual pet</b> you raise from a single vector rig, and a <b>333-meter lattice landmark</b> rising over a living instanced city. Double-click any file and it just runs. No build step, no <code>node_modules</code>, no backend.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#lineup">Take the tour</a>
         <a class="btn btn-ghost" href="#run">How to run</a>
       </div>
       <ul class="stats" role="list">
-        <li><i aria-hidden="true"></i><span><b>14</b> apps</span></li>
+        <li><i aria-hidden="true"></i><span><b>18</b> apps</span></li>
         <li><i aria-hidden="true"></i><span><b>17</b> built into Nova OS</span></li>
-        <li><i aria-hidden="true"></i><span><b>70</b> verified screenshots</span></li>
+        <li><i aria-hidden="true"></i><span><b>83</b> verified screenshots</span></li>
         <li><i aria-hidden="true"></i><span><b>0</b> dependencies</span></li>
       </ul>
     </div>
@@ -484,6 +488,30 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
         <span class="tile"><img src="screenshots/megaman-title.png" width="1280" height="800" alt="MEGA-CORE 10 title screen with the three hunters" loading="lazy"></span>
         <h3>MEGA-CORE 10</h3>
         <p>Phaser 3 run-and-gun — 10 stages, 3 hunters, 8 masters + Omega, rip-sheet sprites</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#squall" style="--acc:#22d3ee">
+        <span class="tile"><img src="screenshots/iron-squall-play.png" width="1280" height="720" alt="IRON SQUALL hover-tank in the storm arena" loading="lazy"></span>
+        <h3>IRON SQUALL</h3>
+        <p>Raw-WebGL2 hover-tank combat — 1M+ instanced triangles, procedural storm arena</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#sakura" style="--acc:#e879f9">
+        <span class="tile"><img src="screenshots/sakura-island.png" width="1280" height="800" alt="Sakura Floating Island with blossoms over a koi pond" loading="lazy"></span>
+        <h3>Sakura Floating Island</h3>
+        <p>Three.js cherry-blossom diorama — koi pond, waterfall, lanterns and drifting petals</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#pawville" style="--acc:#fb7185">
+        <span class="tile"><img src="screenshots/pawville-home.png" width="1280" height="800" alt="Pawville virtual pet in its room" loading="lazy"></span>
+        <h3>Pawville</h3>
+        <p>SVG virtual pet — needs, rooms, three minigames, shop and saves, zero libraries</p>
+        <span class="go">Open tour →</span>
+      </a>
+      <a class="lcard rv" href="#tokyo" style="--acc:#ff5a18">
+        <span class="tile"><img src="screenshots/tokyo-tower-dusk.png" width="1280" height="800" alt="Tokyo Tower at dusk above the city grid" loading="lazy"></span>
+        <h3>Tokyo Tower</h3>
+        <p>333 m of lattice steel over a living city — 1.9M triangles, three times of day, zero network</p>
         <span class="go">Open tour →</span>
       </a>
     </div>
@@ -1009,6 +1037,153 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
   </div>
 </section>
 
+<!-- ================= 15 iron squall ================= -->
+<section class="section" id="squall" aria-labelledby="squall-h" style="--acc:#22d3ee">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">15 · Storm-Arena Hover-Tank</p>
+      <h2 class="h2" id="squall-h">IRON SQUALL</h2>
+      <p class="sub"><b>A raw-WebGL2 combat game with zero libraries</b> — every mesh, texture and shader is generated in JS at boot. The ULTRA preset instances <b>1,000,000+ triangles</b> per frame across the storm arena (the HUD counts them straight from the draw calls), with GGX PBR lighting, 2048² soft shadows, planar puddle reflections, a 5,200-slot instanced particle suite and midpoint-displacement lightning — all through an HDR bloom/ACES post chain.</p>
+    </div>
+
+    <div class="duo" style="margin-bottom:0">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/iron-squall-play.png" width="1280" height="720" alt="IRON SQUALL hover-tank gameplay in the storm arena" loading="lazy"></button>
+        <figcaption><b>In the arena.</b> Hover-tank combat among hex basalt pillars — hull, boost, wave and score on a corner HUD, live-triangle counter included.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button"><img src="screenshots/iron-squall-storm.png" width="1280" height="720" alt="IRON SQUALL lightning storm over the arena" loading="lazy"></button>
+        <figcaption><b>Storm surge.</b> Midpoint-displacement lightning arcs flash-light the arena and spike the wet-floor specular mid-wave.</figcaption>
+      </figure>
+    </div>
+
+    <div class="keys rv" style="margin-top:40px">
+      <span class="key"><kbd>W</kbd> <kbd>S</kbd> throttle</span>
+      <span class="key"><kbd>A</kbd> <kbd>D</kbd> yaw</span>
+      <span class="key"><kbd>Q</kbd> <kbd>E</kbd> strafe</span>
+      <span class="key"><kbd>SHIFT</kbd> boost</span>
+      <span class="key"><kbd>MOUSE</kbd> aim turret</span>
+      <span class="key"><kbd>LMB</kbd> / <kbd>Space</kbd> fire</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 16 sakura floating island ================= -->
+<section class="section" id="sakura" aria-labelledby="sakura-h" style="--acc:#e879f9">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">16 · Petals Over the Pond</p>
+      <h2 class="h2" id="sakura-h">Sakura Floating Island</h2>
+      <p class="sub">A cherry-blossom island adrift over still water — koi circling the pond, a waterfall
+        spilling off the edge, torii gates, lanterns and a wind chime, all wrapped in a slow fall of petals.
+        One HTML file; three.js arrives from a CDN.</p>
+    </div>
+    <div class="duo">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button" data-full="screenshots/sakura-island.png" aria-label="Zoom Sakura Floating Island overview">
+          <img src="screenshots/sakura-island.png" alt="Sakura Floating Island overview — blossom trees on a floating island above a koi pond" loading="lazy" width="1280" height="800">
+        </button>
+        <figcaption>Overview — blossom canopy, pond and lanterns at dusk</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button" data-full="screenshots/sakura-petals.png" aria-label="Zoom Sakura Floating Island petal close-up">
+          <img src="screenshots/sakura-petals.png" alt="Close view of sakura petals drifting over the water" loading="lazy" width="1280" height="800">
+        </button>
+        <figcaption>Close view — petals adrift on the pond</figcaption>
+      </figure>
+    </div>
+    <div class="keys rv">
+      <span class="key"><kbd>Drag</kbd> orbit the island</span>
+      <span class="key"><kbd>Wheel</kbd> zoom</span>
+      <span class="key"><kbd>Right-drag</kbd> pan</span>
+      <span class="key"><kbd>Click</kbd> chime the wind bells</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 17 pawville ================= -->
+<section class="section" id="pawville" aria-labelledby="pawville-h" style="--acc:#fb7185">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">17 · SVG Virtual Pet</p>
+      <h2 class="h2" id="pawville-h">Pawville</h2>
+      <p class="sub">A cozy virtual pet drawn entirely in SVG — no canvas, no engine, no network. Keep Biscuit
+        fed, clean and entertained across three rooms, play three micro-games, shop for treats and
+        accessories, and let the whole thing save itself.</p>
+    </div>
+    <div class="duo">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button" data-full="screenshots/pawville-home.png" aria-label="Zoom Pawville home screen">
+          <img src="screenshots/pawville-home.png" alt="Pawville home screen — an SVG-drawn pet in its room with needs bars and action buttons" loading="lazy" width="1280" height="800">
+        </button>
+        <figcaption>Home screen — needs, actions and the pet stage</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button" data-full="screenshots/pawville-garden.png" aria-label="Zoom the Pawville garden room">
+          <img src="screenshots/pawville-garden.png" alt="Pawville garden room — the pet on grass under a picket fence with flowers and sky" loading="lazy" width="1280" height="800">
+        </button>
+        <figcaption>The garden room — one of three environments</figcaption>
+      </figure>
+    </div>
+    <div class="keys rv">
+      <span class="key"><kbd>Feed / Wash / Pet</kbd> keep the bars up</span>
+      <span class="key"><kbd>Minigames</kbd> Catch the Treat · Fetch Arc · Bubble Pop</span>
+      <span class="key"><kbd>Shop</kbd> spend coins on treats &amp; toys</span>
+      <span class="key"><kbd>Save</kbd> progress persists locally</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 18 tokyo tower ================= -->
+<section class="section" id="tokyo" aria-labelledby="tokyo-h" style="--acc:#ff5a18">
+  <div class="container">
+    <div class="sec-head rv">
+      <p class="kicker">18 · Lattice Landmark</p>
+      <h2 class="h2" id="tokyo-h">Tokyo Tower</h2>
+      <p class="sub"><b>A 333-meter recreation of Tokyo Tower standing in a living city</b> — built the way the real one is: <b>19 bays of tapered lattice</b>, every member generated as a box beam and merged into two meshes, <b>orange below 158 meters and white above</b>. <b>719 truss members</b>, four observation decks, a red-and-white antenna to the tip, blinking beacons and rotating searchlights. Around it, a <b>90-meter road grid</b> with <b>340 instanced buildings</b> whose windows light up through a custom per-instance shader, <b>600 instanced cars</b> queuing at four-phase signals and <b>400 pedestrians</b> on the pavements — about <b>1.9 million triangles</b> a frame, with three.js r147 inlined so the file needs no network at all.</p>
+    </div>
+
+    <div class="duo" style="margin-bottom:0">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button" data-full="screenshots/tokyo-tower-night.png" aria-label="Zoom Tokyo Tower at night">
+          <img src="screenshots/tokyo-tower-night.png" alt="Tokyo Tower at night above the lit city grid" loading="lazy" width="1280" height="800">
+        </button>
+        <figcaption><b>Night.</b> The default — the tower's own emissive paint, lit decks, searchlights and a city of warm windows under the stars.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button" data-full="screenshots/tokyo-tower-dusk.png" aria-label="Zoom Tokyo Tower at dusk">
+          <img src="screenshots/tokyo-tower-dusk.png" alt="Tokyo Tower at dusk with the orange lattice against a warm sky" loading="lazy" width="1280" height="800">
+        </button>
+        <figcaption><b>Dusk.</b> Every light, fog and sky parameter eases across between modes rather than cutting.</figcaption>
+      </figure>
+    </div>
+
+    <div class="duo" style="margin-top:24px">
+      <figure class="shot rv">
+        <button class="shot-frame" type="button" data-full="screenshots/tokyo-tower-day.png" aria-label="Zoom Tokyo Tower in daylight">
+          <img src="screenshots/tokyo-tower-day.png" alt="Tokyo Tower in daylight over the city" loading="lazy" width="1280" height="800">
+        </button>
+        <figcaption><b>Day.</b> The lattice reads as steel and paint, the windows go dark, stars and moon fade out.</figcaption>
+      </figure>
+      <figure class="shot rv">
+        <button class="shot-frame" type="button" data-full="screenshots/tokyo-tower-deck.png" aria-label="Zoom the Tokyo Tower main deck">
+          <img src="screenshots/tokyo-tower-deck.png" alt="Close view of the Tokyo Tower lattice at the main deck" loading="lazy" width="1280" height="800">
+        </button>
+        <figcaption><b>Main deck.</b> The camera preset that flies you up to the observation decks.</figcaption>
+      </figure>
+    </div>
+
+    <div class="keys rv" style="margin-top:40px">
+      <span class="key"><kbd>drag</kbd> orbit</span>
+      <span class="key"><kbd>wheel</kbd> zoom 45–1,100 m</span>
+      <span class="key"><kbd>right-drag</kbd> pan</span>
+      <span class="key"><kbd>day</kbd> <kbd>dusk</kbd> <kbd>night</kbd> time of day</span>
+      <span class="key"><kbd>orbit</kbd> auto-orbit</span>
+      <span class="key"><kbd>main deck</kbd> / <kbd>foot</kbd> camera presets</span>
+    </div>
+  </div>
+</section>
+
 <!-- ================= why ================= -->
 <section class="section" id="why" aria-labelledby="why-h">
   <div class="container">
@@ -1026,7 +1201,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:44px 0 54px;bac
       <div class="wcard rv">
         <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg></span>
         <h3>Offline-first</h3>
-        <p>Nothing phones home. The eight 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks, Super Mario 3D) fetch three.js from a CDN with an automatic fallback and a polite error screen, and MEGA-CORE 10 fetches Phaser from a CDN with a vendored offline copy behind it; Nova OS's weather app is the one optional live feed — two open APIs, timeout-capped, with a deterministic simulated fallback. Everything else runs with no network at all.</p>
+        <p>Nothing phones home. The nine 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks, Super Mario 3D, Sakura Floating Island) fetch three.js from a CDN with an automatic fallback and a polite error screen, MEGA-CORE 10 fetches Phaser from a CDN with a vendored offline copy behind it, IRON SQUALL uses no library at all — raw WebGL2 with everything procedural — and Pawville draws its whole world in SVG while Tokyo Tower carries its own inlined three.js r147 copy; Nova OS's weather app is the one optional live feed — two open APIs, timeout-capped, with a deterministic simulated fallback. Everything else runs with no network at all.</p>
       </div>
       <div class="wcard rv">
         <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>
@@ -1081,6 +1256,10 @@ open <b>war-on-tanks.html</b>     <span class="c">← endless tank combat</span>
 open <b>super-mario-3d.html</b>   <span class="c">← the three.js platformer</span>
 open <b>super-mario-2d.html</b>   <span class="c">← the pixel-faithful 2D homage</span>
 open <b>megaman\index.html</b>    <span class="c">← the rip-sheet run-and-gun</span>
+open <b>iron-squall.html</b>      <span class="c">← raw-WebGL2 hover-tank combat</span>
+open <b>sakura-floating-island.html</b> <span class="c">← the cherry-blossom island</span>
+open <b>pawville\index.html</b>   <span class="c">← the SVG virtual pet</span>
+open <b>tokyo-tower.html</b>      <span class="c">← the 333 m lattice landmark</span>
 open <b>index.html</b>            <span class="c">← this tour</span></pre>
     </div>
     <p class="run-note rv">Prefer URLs? Any static server works — <code>npx serve</code>, <code>python -m http.server</code> — then point your browser at it. High scores and settings persist per browser.</p>

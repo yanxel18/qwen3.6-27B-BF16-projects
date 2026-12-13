@@ -67,6 +67,30 @@ const hardTimer = setTimeout(() => {
     }
     window.scrollTo(0, 0);
   });
+  // The page is ~36,000px tall and 85 of its 87 images are lazy, so a fast
+  // scroll sweep only *triggers* them — and scrolling back to the top leaves
+  // most of them never started at all (verified: ~44 stay complete:false).
+  // Measuring reveals or image state here reads as a false failure, and the
+  // decode loop below then burns its 2.5s per-image cap on every one. Force
+  // them all eager and load in parallel, so the report below is truthful.
+  await page.evaluate(async () => {
+    const imgs = [...document.images].filter((im) => im.getAttribute('src'));
+    imgs.forEach((im) => {
+      im.loading = 'eager';
+    });
+    await Promise.all(
+      imgs.map(
+        (im) =>
+          im.complete
+            ? Promise.resolve()
+            : new Promise((res) => {
+                im.onload = res;
+                im.onerror = res;
+                setTimeout(res, 8000);
+              })
+      )
+    );
+  });
   await sleep(600);
   const reveal = await page.evaluate(() => {
     const all = [...document.querySelectorAll('.rv')];

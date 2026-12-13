@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const puppeteer = require('D:/GITBUCKET_JENKINS_2023/vba-studio/node_modules/puppeteer-core');
+const puppeteer = require(path.join(__dirname, 'node_modules', 'puppeteer-core'));
 const REPO = path.resolve(__dirname, '..');
 const OUT = path.join(REPO, 'screenshots');
 const fileUrl = (p) => 'file:///' + p.replace(/\\/g, '/');

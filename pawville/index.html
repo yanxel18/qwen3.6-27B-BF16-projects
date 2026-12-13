@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pawville — SVG Virtual Pet</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ HUD header ============ -->
+  <header id="hud">
+    <div class="hud-left">
+      <span class="logo">🐾 Pawville</span>
+      <span id="pet-name-chip" class="chip" title="Your pet"></span>
+    </div>
+    <div class="hud-center">
+      <div class="need" data-need="hunger" title="Hunger">
+        <span class="need-icon">🍖</span>
+        <div class="bar"><div class="fill" id="bar-hunger"></div></div>
+        <span class="need-val" id="val-hunger">82</span>
+      </div>
+      <div class="need" data-need="happiness" title="Happiness">
+        <span class="need-icon">💛</span>
+        <div class="bar"><div class="fill" id="bar-happiness"></div></div>
+        <span class="need-val" id="val-happiness">74</span>
+      </div>
+      <div class="need" data-need="hygiene" title="Hygiene">
+        <span class="need-icon">🫧</span>
+        <div class="bar"><div class="fill" id="bar-hygiene"></div></div>
+        <span class="need-val" id="val-hygiene">78</span>
+      </div>
+      <div class="need" data-need="energy" title="Energy">
+        <span class="need-icon">⚡</span>
+        <div class="bar"><div class="fill" id="bar-energy"></div></div>
+        <span class="need-val" id="val-energy">88</span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <span class="chip gold" id="coin-chip" title="Coins">🪙 <b id="coin-val">0</b></span>
+      <span class="chip" id="level-chip" title="Level & Paw Points">Lv <b id="level-val">1</b>
+        <span class="xpbar"><span class="xpfill" id="xp-fill"></span></span>
+      </span>
+      <span class="chip mood" id="mood-chip" title="Mood">🙂 Content</span>
+      <button id="btn-mute" class="icon-btn" title="Toggle sound" aria-label="Toggle sound">🔊</button>
+      <button id="btn-reset" class="icon-btn" title="Reset save" aria-label="Reset save">↺</button>
+    </div>
+  </header>
+
+  <!-- ============ main layout ============ -->
+  <main id="main">
+
+    <!-- stage column -->
+    <section id="stage-col">
+      <div id="stage-wrap">
+        <svg id="stage" viewBox="0 0 640 320" role="application" aria-label="Pawville stage">
+          <defs id="stage-defs"></defs>
+        </svg>
+        <div id="room-tabs">
+          <button class="room-tab active" data-room="living">🛋️ Living</button>
+          <button class="room-tab" data-room="kitchen">🍳 Kitchen</button>
+          <button class="room-tab" data-room="garden">🌿 Garden</button>
+        </div>
+        <button id="btn-decorate" class="float-btn" title="Decorating mode">🛠️ Decorate</button>
+        <button id="btn-sleep" class="float-btn right" title="Toggle sleep">💤 Sleep</button>
+      </div>
+
+      <!-- care action bar -->
+      <div id="action-bar">
+        <button class="act" data-act="feed" title="Feed a snack">🍖 Feed</button>
+        <button class="act" data-act="wash" title="Drag the brush over your pet to wash">🧼 Wash</button>
+        <button class="act" data-act="pet" title="Rub your pet's head">🤚 Pet</button>
+        <button class="act" data-act="toy" title="Toss a toy">🧶 Play</button>
+        <span class="act-sep"></span>
+        <button class="act game" data-act="catch-treat">🎯 Catch</button>
+        <button class="act game" data-act="fetch-arc">🥏 Fetch</button>
+        <button class="act game" data-act="bubble-pop">🫧 Bubbles</button>
+        <span class="act-sep"></span>
+        <button class="act" data-act="visit" title="Visit a neighbor">🏡 Visit</button>
+      </div>
+
+      <!-- context panel (feed picker / decorate palette / visit menu) -->
+      <div id="context-panel" class="hidden"></div>
+    </section>
+
+    <!-- sidebar -->
+    <aside id="sidebar">
+      <nav id="tabs">
+        <button class="tab active" data-tab="pet">🐾 Pet</button>
+        <button class="tab" data-tab="shop">🛍️ Shop</button>
+        <button class="tab" data-tab="bag">🎒 Bag</button>
+        <button class="tab" data-tab="save">💾 Save</button>
+      </nav>
+
+      <div id="tab-panels">
+
+        <!-- ===== pet creator ===== -->
+        <div class="panel active" id="panel-pet">
+          <div class="panel-scroll">
+            <label class="field"><span>Name</span>
+              <input id="in-name" type="text" maxlength="16" autocomplete="off">
+            </label>
+            <label class="field"><span>Pronouns / Tag</span>
+              <input id="in-pronouns" type="text" maxlength="24" autocomplete="off">
+            </label>
+
+            <div class="field"><span>Species</span>
+              <div class="seg" id="seg-species"></div>
+            </div>
+            <div class="field"><span>Ears</span>
+              <div class="seg" id="seg-ears"></div>
+            </div>
+            <div class="field"><span>Tail</span>
+              <div class="seg" id="seg-tail"></div>
+            </div>
+            <div class="field"><span>Fur Pattern</span>
+              <div class="seg" id="seg-pattern"></div>
+            </div>
+            <div class="field"><span>Eyes</span>
+              <div class="seg" id="seg-eyes"></div>
+            </div>
+            <div class="field"><span>Mouth</span>
+              <div class="seg" id="seg-mouth"></div>
+            </div>
+            <div class="field"><span>Iris Color</span>
+              <div class="seg" id="seg-eyeColor"></div>
+            </div>
+            <div class="field"><span>Voice</span>
+              <div class="seg" id="seg-voice"></div>
+            </div>
+            <div class="field"><span>Personality</span>
+              <div class="seg" id="seg-personality"></div>
+            </div>
+            <div class="field"><span>Favorite Food</span>
+              <select id="sel-favFood"></select>
+            </div>
+
+            <div class="field"><span>Coat Color</span>
+              <div id="swatch-grid"></div>
+              <div class="hsl-sliders">
+                <label>H <input id="sl-h" type="range" min="0" max="360" step="1"> <b id="sl-h-v">38</b>°</label>
+                <label>S <input id="sl-s" type="range" min="15" max="90" step="1"> <b id="sl-s-v">82</b>%</label>
+                <label>L <input id="sl-l" type="range" min="25" max="92" step="1"> <b id="sl-l-v">60</b>%</label>
+              </div>
+            </div>
+
+            <div class="field"><span>Hat</span>
+              <div class="seg" id="seg-hat"></div>
+            </div>
+            <div class="field"><span>Outfit</span>
+              <div class="seg" id="seg-outfit"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== shop ===== -->
+        <div class="panel" id="panel-shop">
+          <div class="shop-cats" id="shop-cats"></div>
+          <div class="panel-scroll"><div id="shop-grid" class="shop-grid"></div></div>
+        </div>
+
+        <!-- ===== bag / inventory ===== -->
+        <div class="panel" id="panel-bag">
+          <div class="panel-scroll" id="bag-list"></div>
+        </div>
+
+        <!-- ===== save ===== -->
+        <div class="panel" id="panel-save">
+          <div class="panel-scroll save-panel">
+            <p class="hint">Autosave is on (<code>pawville_save_v1</code>). Offline needs decay is capped at 24 hours.</p>
+            <div class="btn-row">
+              <button id="btn-export" class="btn">📤 Export JSON</button>
+              <button id="btn-import" class="btn">📥 Import JSON</button>
+            </div>
+            <textarea id="save-text" rows="8" spellcheck="false" placeholder="Exported save appears here; paste one in to import."></textarea>
+            <div class="btn-row">
+              <button id="btn-save-now" class="btn">💾 Save now</button>
+              <button id="btn-wipe" class="btn danger">🗑️ Wipe save</button>
+            </div>
+            <div class="btn-row">
+              <button id="btn-ff" class="btn" title="Debug: advance virtual time">⏩ +1h virtual</button>
+              <button id="btn-ff24" class="btn">⏩ +24h (decay test)</button>
+            </div>
+            <p class="hint">Stats: <span id="stat-line"></span></p>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="hidden"></div>
+</div>
+
+<script src="src/state.js"></script>
+<script src="src/palette.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/svgRig.js"></script>
+<script src="src/animator.js"></script>
+<script src="src/economy.js"></script>
+<script src="src/room.js"></script>
+<script src="src/neighbors.js"></script>
+<script src="src/minigames.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>

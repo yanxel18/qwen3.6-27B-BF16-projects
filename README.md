@@ -1,6 +1,6 @@
 # qwen-27B-test-apps
 
-**Fourteen self-contained web experiences. Each one opens from a single entry point — open it and it runs.**
+**Eighteen self-contained web experiences. Each one opens from a single entry point — open it and it runs.**
 
 No build step. No `node_modules`. No backend. Just double-click, in modern browsers, on any OS.
 
@@ -26,6 +26,10 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 | [Super Mario 3D](#12-super-mario-3d--mushroom-rush) | 3D platformer — stomp goombas, bump ? blocks, reach the flag | `super-mario-3d.html` | yes — three.js from CDN (cdnjs → jsdelivr fallback) |
 | [Super Mario 2D](#13-super-mario-2d--classic-pixel) | Canvas-2D NES homage — shell kicks, ? blocks, flagpole + castle | `super-mario-2d.html` | no — fully offline (canvas 2D, zero libraries) |
 | [MEGA-CORE 10](#14-mega-core-10--rip-sheet-run-and-gun) | Phaser run-and-gun homage — 10 stages, 3 hunters, 8 masters + Omega, rip-sheet sprites | `megaman/index.html` | yes — Phaser from CDN (vendored offline fallback) |
+| [IRON SQUALL](#15-iron-squall--storm-arena-hover-tank) | Storm-arena hover-tank combat — raw WebGL2, 1M+ instanced triangles | `iron-squall.html` | no — fully offline (raw WebGL2, zero libraries) |
+| [Sakura Floating Island](#16-sakura-floating-island--petals-over-the-pond) | Cherry-blossom floating island — koi pond, waterfall, bridge, lanterns | `sakura-floating-island.html` | yes — three.js from CDN (jsDelivr import map) |
+| [Pawville](#17-pawville--svg-virtual-pet) | SVG virtual pet — care for a procedurally drawn companion | `pawville/index.html` | no — fully offline (vanilla JS + SVG, zero libraries) |
+| [Tokyo Tower](#18-tokyo-tower--333-meters-of-lattice-steel) | 333 m lattice landmark at day, dusk and night above a living instanced city | `tokyo-tower.html` | no — fully offline (three.js r147 inlined into the file) |
 
 **Also:** [`index.html`](index.html) — a single-file marketing page for this collection (open it for a visual tour of every screen).
 
@@ -55,6 +59,12 @@ No build step. No `node_modules`. No backend. Just double-click, in modern brows
 <tr>
 <td align="center"><img src="screenshots/super-mario-2d-play.png" width="150" alt="Super Mario 2D gameplay"><br><b>Super Mario 2D</b><br><sub>classic pixel homage</sub></td>
 <td align="center"><img src="screenshots/megaman-title.png" width="150" alt="MEGA-CORE 10 title screen"><br><b>MEGA-CORE 10</b><br><sub>rip-sheet run-and-gun</sub></td>
+<td align="center"><img src="screenshots/tokyo-tower-dusk.png" width="150" alt="Tokyo Tower at dusk above the city grid"><br><b>Tokyo Tower</b><br><sub>333 m of lattice steel</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="screenshots/iron-squall-play.png" width="150" alt="IRON SQUALL gameplay in the storm arena"><br><b>IRON SQUALL</b><br><sub>storm-arena hover-tank</sub></td>
+<td align="center"><img src="screenshots/sakura-island.png" width="150" alt="Sakura Floating Island with koi pond and blossoms"><br><b>Sakura Island</b><br><sub>petals over the pond</sub></td>
+<td align="center"><img src="screenshots/pawville-home.png" width="150" alt="Pawville living room with your virtual pet"><br><b>Pawville</b><br><sub>SVG virtual pet</sub></td>
 </tr>
 </table>
 
@@ -77,6 +87,10 @@ open war-on-tanks.html     ← endless top-down tank combat
 open super-mario-3d.html   ← the three.js platformer
 open super-mario-2d.html   ← the pixel-faithful 2D homage
 open megaman\index.html    ← the rip-sheet run-and-gun
+open iron-squall.html      ← raw-WebGL2 storm-arena hover-tank
+open sakura-floating-island.html ← the cherry-blossom floating island
+open pawville\index.html   ← the SVG virtual pet
+open tokyo-tower.html      ← the 333 m lattice landmark
 open index.html            ← the marketing tour of everything above
 ```
 
@@ -90,7 +104,7 @@ The collection also ships with its own marketing page: one HTML file that tours 
 
 <img src="screenshots/pitch-hero.png" width="680" alt="Pitch page hero: headline, stats and the Nova OS device">
 
-The lineup strip — fourteen apps, fourteen cards, one accent color each:
+The lineup strip — eighteen apps, eighteen cards, one accent color each:
 
 <img src="screenshots/pitch-lineup.png" width="680" alt="Pitch page lineup of the nine apps">
 
@@ -612,6 +626,126 @@ Multi-file folder · Phaser 3.80.1 from CDN with a vendored offline copy · chip
 
 ---
 
+## 15. IRON SQUALL — Storm-Arena Hover-Tank
+
+`iron-squall.html` — a **raw-WebGL2 hover-tank combat game** with zero libraries, zero CDN requests and zero external assets. Everything — geometry, PBR textures, shaders, audio-free VFX — is generated in JS at boot. The ULTRA preset pushes **1,000,000+ live triangles per frame** through `drawElementsInstanced` (the HUD counter is computed straight from `indexCount / 3 × instanceCount`), and the BALANCED preset trims to ~500k for mid-range GPUs.
+
+**Engage.** The storm arena from the driver's view — hex basalt pillars, monoliths and rain-slicked floor under a lightning-lit sky.
+
+<img src="screenshots/iron-squall-play.png" width="680" alt="IRON SQUALL gameplay in the storm arena">
+
+**Storm surge.** Mid-wave lightning arcs ribbon across the sky, flash-lighting the arena and spiking the wet-floor specular.
+
+<img src="screenshots/iron-squall-storm.png" width="680" alt="IRON SQUALL lightning storm over the arena">
+
+**Controls**
+
+| Key | Action |
+|---|---|
+| `W` / `S` | throttle |
+| `A` / `D` | yaw thrusters |
+| `Q` / `E` | lateral strafe thrusters |
+| `SHIFT` | boost (drains the boost cell, refills over time) |
+| `MOUSE` | aim turret (pointer lock) |
+| `LMB` / `Space` | fire |
+| HUD buttons | graphics preset toggle (Ultra 1M+ / Balanced 500k) · restart |
+
+**Rendering.** Cook-Torrance GGX PBR with Schlick Fresnel and Smith masking, tangent-space normal mapping via screen-space derivatives, a 2048² directional shadow map with 3×3 PCF and slope-scaled bias, planar puddle reflections in a mirrored-camera FBO distorted by animated rain ripples, and a fixed array of 12 dynamic point lights for muzzle flashes, burning wreckage and lightning. HDR scene targets (`RGBA16F`, clean `RGBA8` fallback) run through dual-pass bloom, ACES tone mapping, vignette and sRGB output.
+
+**Content.** Procedural 512² seamless textures (wet basalt, brushed gunmetal with panel seams and rivets, scorched cracked floor with puddle masks) built from periodic fBm noise with Sobel height-to-normals; crease-angle normal splitting for smooth/hard edge splits; an instanced VFX suite — blackbody-ramp fire, curl-advected smoke, hover-wake dust across 5,200 pooled billboard slots with depth soft-fade — plus midpoint-displacement lightning ribbons with branching sub-bolts, turret recoil springs, suspension pitch/roll tilt, velocity camera shake and impact pulse in the post pass.
+
+**Simulation.** Fixed 1/60 s accumulator (dt clamped to 0.05 s) with 4 physics substeps: spring-damper hover suspension on four terrain probes, yaw/strafe thrusters, mouse-aimed turret, gravity-and-drag ballistic shells, sphere-vs-AABB and sphere-vs-cylinder collision against pillars and drones, and bouncing debris chunks with angular spin, restitution and friction. Escalating waves of armored storm drones; Hull, Boost, Wave, Score, FPS and Live-Triangles on a corner HUD.
+
+**Verified headless.** `.shots/check-iron-squall.js` boots the page under SwiftShader and asserts 14 checks: no shader/boot/runtime/console errors, ≥1,000,000 live triangles on ULTRA, ~500k on BALANCED, preset toggle, restart state reset, and FPS reporting — and re-captures the four `iron-squall-*.png` shots.
+
+Single file · raw WebGL2 · procedural everything · 1M+ instanced triangles.
+
+---
+
+## 16. Sakura Floating Island — petals over the pond
+
+`sakura-floating-island.html` — a **Three.js cherry-blossom diorama**: a floating island at rest, built entirely from generated geometry. A sculpted terrain with terraces, a **koi pond** with swimming fish, a stepped **waterfall** spilling off the island edge, an arched **bridge**, stone **lanterns**, a wind chime and a canopy of sakura trees shedding a continuous **petal fall** — hundreds of drifting petals carried by a gentle wind field. OrbitControls let you walk the camera around the island (drag, wheel-zoom); an FXAA pass keeps the terrace edges clean, and a loading veil ("raising the island…") lifts once the first frame renders.
+
+**The island.** Orbit view over the terraces — koi pond, bridge and lanterns under the blossom canopy.
+
+<img src="screenshots/sakura-island.png" width="680" alt="Sakura Floating Island orbit view with koi pond and waterfall">
+
+**Petals.** The blossom fall is the signature — instanced petals twist and catch the light as they drift past the camera.
+
+<img src="screenshots/sakura-petals.png" width="680" alt="Sakura petals drifting close to the camera">
+
+Single file · three.js from CDN · fully procedural · orbit to explore.
+
+---
+
+## 17. Pawville — SVG virtual pet
+
+`pawville/` — a **virtual-pet companion game drawn entirely in SVG**. No sprites, no canvas, no images: the pet, the rooms, the props and every UI icon are generated vector geometry, animated with a custom spring/IK rig. Raise a companion through its needs — **hunger, happiness, hygiene, energy** — across three rooms (living room, kitchen, garden), with sleep cycles, mood states and offline decay that is capped at 24 hours so your pet is never punished for a long weekend away.
+
+**The creator.** Fifteen customization axes — species (cat, dog, bunny, fox, red panda), ears, tails, coat patterns, eyes, mouths, iris colors, voices, personalities, favorite foods, HSL coat mixing, hats and outfits — all re-rigging the same vector body live.
+
+**Care & play.** Feed from an 8-item food catalog, wash by dragging the brush over your pet, pet and play with toys, then burn off energy in three minigames — **Catch the Treat** (steer and catch, dodge boots, combos up to ×4), **Fetch Arc** (drag-aim throws with Perfect-timing rings) and **Bubble Pop** (pop golden bubbles, avoid burrs). Minigames cost energy and pay coins + XP scaled by score.
+
+**Life systems.** A 32+ item shop across five categories with equipping and furniture placement, neighbor visits, daily login rewards, level/Paw-Points XP, versioned `localStorage` saves with JSON export/import, and a WebAudio chiptune blip synth (no audio files). Autosave on; a debug fast-forward lets you test decay curves honestly.
+
+**The rooms.** The living room, with the pet and the care action bar:
+
+<img src="screenshots/pawville-home.png" width="680" alt="Pawville living room with the virtual pet and care action bar">
+
+The garden room — one of three environments:
+
+<img src="screenshots/pawville-garden.png" width="680" alt="Pawville garden room with the pet on grass under a picket fence">
+
+**The shop.** Five categories of items you can buy, equip and place:
+
+<img src="screenshots/pawville-shop.png" width="680" alt="Pawville shop panel with its five categories and item grid">
+
+Multi-file folder · vanilla JS + SVG · zero libraries · fully offline.
+
+---
+
+## 18. Tokyo Tower — 333 Meters of Lattice Steel
+
+`tokyo-tower.html` — a **333-meter recreation of Tokyo Tower standing in a living city**, in one file that carries its own inlined three.js r147 copy, so it asks the network for nothing at all. The tower is built the way the real one is: **19 bays of tapered lattice** whose legs widen toward the foot, every member generated as a box beam and merged into just two meshes — **orange below 158 meters, white above**, the landmark's actual paint scheme. **719 truss members** in total, four observation decks with procedurally drawn window bands, a red-and-white striped antenna running to the tip, five blinking aviation beacons and four rotating searchlights.
+
+Around it, **a city that runs**: a 90-meter road grid with lane-marked asphalt and sidewalks, **340 instanced buildings** whose windows are lit by a custom shader — a per-instance hash decides which ~30% glow, on a world-space 3-meter window grid — **600 instanced cars** that queue at four-phase traffic signals, **400 pedestrians** walking the pavements, and street lamps every 30 meters. The whole scene draws **about 1.9 million triangles** a frame, all of it generated in code.
+
+**Night.** The default mode — the tower's own emissive paint, lit decks, searchlights and a city of warm windows under the stars.
+
+<img src="screenshots/tokyo-tower-night.png" width="680" alt="Tokyo Tower at night above the lit city grid">
+
+**Dusk.** One of three time-of-day modes; every light, fog and sky parameter eases across rather than cutting.
+
+<img src="screenshots/tokyo-tower-dusk.png" width="680" alt="Tokyo Tower at dusk with the orange lattice against a warm sky">
+
+**Day.** The lattice reads as steel and paint, the windows go dark, and the stars and moon fade out.
+
+<img src="screenshots/tokyo-tower-day.png" width="680" alt="Tokyo Tower in daylight over the city">
+
+**Main deck.** The camera preset that flies you up to the observation decks.
+
+<img src="screenshots/tokyo-tower-deck.png" width="680" alt="Close view of the Tokyo Tower lattice at the main deck">
+
+**Controls**
+
+| Input | Action |
+|---|---|
+| `drag` | orbit the tower |
+| `wheel` | zoom between 45 and 1,100 m |
+| `right-drag` / `Shift`-drag | pan |
+| `day` · `dusk` · `night` | time-of-day mode — everything eases between them |
+| `orbit` | toggle the slow auto-orbit |
+| `main deck` | fly up to the observation decks |
+| `foot` | pull back out to street level |
+
+The HUD reads out the real numbers as they are: height, **719 truss members**, live triangle count, fps, current mode and camera distance. A `window.onerror` hook swaps in a plain-text error panel rather than leaving a black screen.
+
+**Verified headless.** `.shots/check-tokyo-tower.js` boots the page under SwiftShader and asserts 18 checks: no runtime or console errors, the veil lifting, a mounted canvas, a populated HUD, all three mode buttons switching and showing their active state, both camera presets flying, the orbit toggle flipping, and the scene animating frame to frame — and re-captures the four `tokyo-tower-*.png` shots.
+
+Single file · three.js r147 inlined · fully offline · ~1.9M triangles · procedural everything.
+
+---
+
 ## Developer notes
 
 ### Repo layout
@@ -634,6 +768,10 @@ Multi-file folder · Phaser 3.80.1 from CDN with a vendored offline copy · chip
 ├── megaman/                # MEGA-CORE 10 — Phaser run-and-gun (the one multi-file app)
 │                           #   index.html + js/ modules + vendor/ Phaser copy
 │                           #   reference/ ripped sprite sheets + its own verify/ harnesses
+├── iron-squall.html        # IRON SQUALL — raw-WebGL2 storm-arena hover-tank, source of truth
+├── sakura-floating-island.html # Sakura Floating Island — three.js cherry-blossom diorama
+├── pawville/               # Pawville — SVG virtual pet (index.html + styles.css + src/ modules)
+├── tokyo-tower.html        # Tokyo Tower — 333 m lattice landmark + living city, three.js inlined
 ├── screenshots/            # README & pitch imagery
 ├── .fw-sync.js             # mirrors firewall.html  → tpl-firewall in nova-os.html
 ├── .si-sync.js             # mirrors space-impact.html → tpl-space  in nova-os.html
@@ -651,6 +789,10 @@ Multi-file folder · Phaser 3.80.1 from CDN with a vendored offline copy · chip
                             # + jump-reachability probe (bump a ? block),
                             # check-super-mario-2d.js = Super Mario 2D smoke test,
                             # check-nova-os.js = 14-check Nova OS smoke test,
+                            # check-iron-squall.js = 14-check IRON SQUALL smoke test
+                            # (boot + triangle budget + presets + restart),
+                            # check-tokyo-tower.js = 18-check Tokyo Tower smoke test
+                            # (boot + HUD + modes + camera presets + animation),
                             # shot-nova-refresh.js = re-captures the Nova OS home/weather/game shots
 ```
 
@@ -663,7 +805,7 @@ Multi-file folder · Phaser 3.80.1 from CDN with a vendored offline copy · chip
 ### Engineering traits across the set
 
 - **Single-file everything** — one HTML per app (and the pitch page); CSS and JS inline; no frameworks. MEGA-CORE 10 is the one exception by design — a small static folder with its own JS modules, because its sprite-overlay pipeline needs sibling folders for the engine copy and the reference art.
-- **Offline-first** — nothing calls the network except the three.js CDN load for the eight 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks, Super Mario 3D), each with an explicit CDN-error screen (the first three also try a fallback CDN), MEGA-CORE 10's Phaser load (CDN chain with a vendored offline copy behind it), and Nova OS's optional live weather — two open weather APIs, timeout-capped, with a deterministic simulated fallback.
+- **Offline-first** — nothing calls the network except the three.js CDN load for the nine 3D apps (Rail Rush, Drop Hero, Voxelcraft, Floating Pagoda, Minka Estate, Pac-3D, War on Tanks, Super Mario 3D, Sakura Floating Island), each with an explicit CDN-error screen or loading veil (the first three also try a fallback CDN), MEGA-CORE 10's Phaser load (CDN chain with a vendored offline copy behind it), and Nova OS's optional live weather — two open weather APIs, timeout-capped, with a deterministic simulated fallback. IRON SQUALL is the collection's one raw-WebGL2 app: no library at all, everything procedural, fully offline by construction — and so are Pawville, which draws its whole world in SVG, and Tokyo Tower, which carries its own inlined three.js r147 copy rather than fetching one.
 - **Persistent** — scores, notes, events, weather-city, mute, wallpaper and settings survive reloads via `localStorage`, all behind safe try/catch wrappers.
 - **Keyboard & touch** — every app is playable without a mouse; every mouse action has a touch equivalent.
 - **Respectful of preferences** — `prefers-reduced-motion` is honored (overridable in Nova OS Settings), focus rings and ARIA labels throughout, `aria-live` where it matters.
